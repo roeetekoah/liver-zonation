@@ -1,15 +1,26 @@
 """
-Generate all figures for the 8-minute deck from REAL data tables (donor-level where possible).
-Outputs PNGs to reports/deck/assets/. Color scheme per the deck spec.
-Run from repo root: python reports/deck/make_figures.py
+Generate the report figures from committed tables plus the RNA panel/metadata.
+Run from the repo root; --output-root must be fresh. See REPRODUCING.md.
 """
 import os, numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-DATA_ROOT = os.environ.get("LIVER_ZONATION_DATA_ROOT", "data")
-T   = "results/tables/analysis"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets"); os.makedirs(OUT, exist_ok=True)
+import argparse, sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
+from thinning import thin_genes
+parser=argparse.ArgumentParser(description='Build the complete report figure set; raw panel/metadata required.')
+parser.add_argument('--data-root',type=Path,required=True)
+parser.add_argument('--results-root',type=Path,default=Path(__file__).resolve().parents[1]/'results')
+parser.add_argument('--output-root',type=Path,required=True)
+args=parser.parse_args()
+DATA_ROOT=str(args.data_root.resolve())
+T=str(args.results_root.resolve()/'tables'/'analysis')
+OUT=str(args.output_root.resolve())
+if Path(OUT).exists() and any(Path(OUT).iterdir()):
+    raise SystemExit('Figure output must be new or empty')
+Path(OUT).mkdir(parents=True,exist_ok=True)
 
 # ---- palette: data = meaning colors; chrome aligned to the deck (cream / teal / ink) ----
 PC="#1D4ED8"; PP="#E0701C"; DUAL="#7C5CD8"; NULL="#A8A29E"
@@ -44,7 +55,7 @@ def jitter(n, w=0.13): return (np.random.RandomState(0).rand(n)-0.5)*2*w
 
 lb = pd.read_csv(f"{T}/load_bearing_donor_table.csv")
 lb["Fs"]="F"+lb["F"].astype(int).astype(str)
-for c in ["PC","PP","dual2","null"]: lb[c+"_f"]=lb[c+"_n"]/lb["N_thin"]
+for c in ["PC","PP","dual2","weak_dual","null"]: lb[c+"_f"]=lb[c+"_n"]/lb["N_thin"]
 lb["pppc"]=lb["PP_n"]/lb["PC_n"].replace(0,np.nan)
 bio = lb[lb.source=="biopsy"].copy()
 
@@ -273,7 +284,7 @@ for g,dx,dy in [("EPCAM",.3,.2),("GRHL2",.3,.0),("SPINT2",.3,.1),("SOX4",-.2,.4)
         ax.annotate(g,(row.logFC.values[0],row.nl.values[0]),xytext=(row.logFC.values[0]+dx,row.nl.values[0]+dy),
                     fontsize=11,color=c,fontweight="bold")
 ax.set_xlabel("log2 fold-change  (cirrhotic F4 vs F1)"); ax.set_ylabel("−log10 FDR")
-ax.text(0.02,0.97,"purple = biliary/ductular\nblue/orange = zonation (flat)\nred = CXCL10 (inflammation)\n64 genes FDR<0.05",
+ax.text(0.02,0.97,"purple = biliary/ductular\nblue/orange = zonation markers\nred = CXCL10 (inflammation)\n64 genes FDR<0.05",
         transform=ax.transAxes, ha="left", va="top", fontsize=11, color=MUTE)
 fig.tight_layout(); fig.savefig(f"{OUT}/fig_volcano.png", bbox_inches="tight"); plt.close(fig)
 
@@ -293,9 +304,9 @@ a.invert_yaxis(); a.grid(axis="x", color=GRID); a.set_axisbelow(True)
 # B saved decontX sensitivity result
 b.bar([0,1],[64,34], color=[BILIARY,"#A78BFA"], width=0.55)
 for i,v in enumerate([64,34]): b.text(i,v+1,str(v),ha="center",fontweight="bold",fontsize=14)
-b.set_xticks([0,1]); b.set_xticklabels(["before\ndecontX","after\ndecontX"]); b.set_ylabel("genes FDR<0.05")
+b.set_xticks([0,1]); b.set_xticklabels(["original\nPlan A","saved\ndecontX"]); b.set_ylabel("genes FDR<0.05")
 b.set_title("B · Saved decontX result\nreduces the hit count", fontweight="bold", loc="left", fontsize=13)
-b.text(0.5,-0.30,"SOX4/SOX9 drop below significance;\nEPCAM/B3GNT3/SPINT2/CXCL10 survive", transform=b.transAxes,
+b.text(0.5,-0.30,"SOX4/SOX9 no longer significant;\nEPCAM/B3GNT3/SPINT2/CXCL10 survive", transform=b.transAxes,
        ha="center", fontsize=10, color=MUTE)
 # C cholangiocyte fraction by stage (computed from metadata) + co-expression callout
 try:
@@ -313,7 +324,7 @@ try:
         if len(v): c.plot([i-0.28,i+0.28],[np.median(v)]*2,color="#0E7490",lw=3,zorder=4)
     c.set_xticks(range(5)); c.set_xticklabels(STAGES); c.set_ylabel("cholangiocyte % of nuclei")
 except Exception as e:
-    c.text(0.5,0.5,f"(cholangiocyte fraction\nfrom metadata)\n{e}",ha="center",transform=c.transAxes,fontsize=9)
+    raise RuntimeError("Could not build cholangiocyte panel") from e
 c.set_title("C · Ductular reaction:\ncholangiocytes rise at F4", fontweight="bold", loc="left", fontsize=13)
 c.grid(axis="y", color=GRID); c.set_axisbelow(True)
 c.text(0.5,-0.30,"only ~0.4% of hepatocyte nuclei co-express\n≥2 biliary markers (summary stat)", transform=c.transAxes,
@@ -327,7 +338,7 @@ fig,ax=plt.subplots(figsize=(7.5,4.4)); x=np.arange(3); w=0.25
 for j,(lb_,cc) in enumerate(zip(["Right","Caudate","Left"],["#0D9488","#5EEAD4","#115E59"])):
     ax.bar(x+(j-1)*w, sub[f"frac_{lb_}"], w, label=lb_, color=cc)
 ax.set_xticks(x); ax.set_xticklabels(g3); ax.set_ylabel("detection rate (UMI>0)")
-ax.set_title("End-stage zonation detection is lobe-invariant", fontweight="bold", loc="left")
+ax.set_title("Saved explant detection summaries by lobe", fontweight="bold", loc="left")
 ax.legend(title="lobe", frameon=False); ax.grid(axis="y", color=GRID); ax.set_axisbelow(True)
 fig.tight_layout(); fig.savefig(f"{OUT}/fig_lobe.png", bbox_inches="tight"); plt.close(fig)
 
@@ -335,14 +346,14 @@ fig.tight_layout(); fig.savefig(f"{OUT}/fig_lobe.png", bbox_inches="tight"); plt
 ex=lb[lb.source=="explant"].copy().set_index("donor")
 order_e=["CL104","CL18","CL103","CL17","CL16"]; ex=ex.loc[[d for d in order_e if d in ex.index]]
 fig,ax=plt.subplots(figsize=(8.6,4.6)); bottom=np.zeros(len(ex))
-for cls,color,nm in [("PC_f",PC,"PC-anchor"),("PP_f",PP,"PP-anchor"),("dual2_f",DUAL,"dual"),("null_f",NULL,"null")]:
+for cls,color,nm in [("PC_f",PC,"PC-anchor"),("PP_f",PP,"PP-anchor"),("dual2_f",DUAL,"strict dual"),("weak_dual_f","#E3D5F5","weak dual"),("null_f",NULL,"null")]:
     ax.bar(ex.index, ex[cls]*100, bottom=bottom*100, color=color, label=nm); bottom=bottom+ex[cls].values
-ax.set_ylabel("% of hepatocyte nuclei"); ax.set_ylim(0,104)
+ax.set_ylabel("% of hepatocyte nuclei"); ax.set_ylim(0,108)
 # PP:PC ratio just above each bar's own total (not a fixed y — that collided with the title/legend)
-tot=(ex["PC_f"]+ex["PP_f"]+ex["dual2_f"]+ex["null_f"]).values*100
+tot=(ex["PC_f"]+ex["PP_f"]+ex["dual2_f"]+ex["weak_dual_f"]+ex["null_f"]).values*100
 for i,(dn,row) in enumerate(ex.iterrows()): ax.text(i, tot[i]+1.5, f"PP:PC {row['pppc']:.2f}", ha="center", fontsize=9, color=MUTE)
 # title comes from the slide headline + figure caption; legend gets the cleared top strip
-ax.legend(frameon=False, ncol=4, loc="lower center", bbox_to_anchor=(0.5,1.01))
+ax.legend(frameon=False, ncol=5, loc="lower center", bbox_to_anchor=(0.5,1.01))
 fig.tight_layout(); fig.savefig(f"{OUT}/fig_explant.png", bbox_inches="tight"); plt.close(fig)
 
 # ===================== FIG GRADIENT (stretch) — per-cell zonal balance, deck style =====================
@@ -364,13 +375,9 @@ try:
                np.where(hep["stage"]=="Healthy control","Healthy",hep["F"].map({0:"F0",1:"F1",2:"F2",3:"F3",4:"F4"})))
     h=hep[hep["E_raw"]>=Bz].copy(); E=h["E_raw"].values; rng=np.random.RandomState(0); p=Bz/E
     def _thin(genes):
-        acc=np.zeros(len(h))
-        for g in genes:
-            if g in h:
-                a=np.zeros(len(h))
-                for _ in range(NDRAW): a+=rng.binomial(h[g].values.astype(int),p)
-                acc+=a/NDRAW
-        return acc
+        requested=[g for g in genes if g in h]
+        draws=[thin_genes(h,requested,p,base_seed=d) for d in range(NDRAW)]
+        return sum(sum(x[g] for g in requested) for x in draws)/NDRAW
     PCv=_thin(PCprog); PPv=_thin(PPprog); tot=PCv+PPv
     h["frac"]=np.where(tot>0,PCv/np.maximum(tot,1),np.nan); h["inf"]=tot>=3
     panels=["F1","F2","F3","F4","Explant"]
@@ -398,7 +405,7 @@ try:
     fig.tight_layout(rect=(0,0,1,0.96)); fig.savefig(f"{OUT}/fig_gradient.png", bbox_inches="tight", pad_inches=0.12); plt.close(fig)
     print("wrote fig_gradient.png (per-cell data found)")
 except Exception as e:
-    print("SKIPPED fig_gradient.png (blocked):", e)
+    raise RuntimeError("Incomplete figure build") from e
 
 # ===================== FIG DIMMING — within-PC detox output + gene-set result =====================
 try:
@@ -416,9 +423,10 @@ try:
     bio=st[st["stage"]!="F0"]; m,b=np.polyfit(bio["x"],bio["mean"],1); xx=np.array([1,4])
     a1.plot(xx,m*xx+b,color=CONFOUND,lw=2,ls=(0,(4,3)),zorder=3)
     a1.set_xticks([0,1,2,3,4]); a1.set_xticklabels(["F0","F1","F2","F3","F4"]); a1.set_xlim(-0.4,4.4)
-    a1.set_ylabel("detox transcripts per PC nucleus\n(depth-matched to 1,500 UMIs)")
-    a1.set_title("Within-PC detox output falls with fibrosis",loc="left",fontsize=14)
-    a1.annotate("ρ = −0.461,  p = 0.0041\n(donor-level trend; 8 draws)",xy=(0.96,0.95),xycoords="axes fraction",
+    a1.set_ylabel("five-gene UMIs per PC-like nucleus\n(expected depth 1,500; mean ± donor SD)")
+    a1.set_title("Five-gene within-PC burden by fibrosis",loc="left",fontsize=14)
+    trend=wd.set_index("stage").loc["trend_rho"]
+    a1.annotate(f"ρ = {trend['mean']:+.3f},  p = {trend['sd']:.4f}\n(donor-level trend; 8 draws)",xy=(0.96,0.95),xycoords="axes fraction",
                 ha="right",va="top",fontsize=12.5,color=CONFOUND,fontweight="bold")
     a1.annotate("F0 faded (n=2)",xy=(0.03,0.05),xycoords="axes fraction",fontsize=10,color=MUTE)
     clean(a1)
@@ -436,13 +444,14 @@ try:
     a2.set_yticks(ys); a2.set_yticklabels([lab[g] for g in order],fontsize=11.5)
     a2.set_xlabel(r"signed  $-\log_{10}$(FDR)      ←  down with fibrosis      up  →")
     a2.set_title("Gene-set: CYP detox has the strongest decline",loc="left",fontsize=14)
-    a2.text(0.025,0.32,"GLUL/CYP3A4 are individually flat;\ncell identity is not inferred",
+    a2.text(0.025,0.32,"GLUL/CYP3A4: not significant in Plan A;\ncell identity is not inferred",
             transform=a2.transAxes,fontsize=9.5,color=MUTE,va="center",ha="left",style="italic")
     clean(a2); a2.grid(axis="x",visible=True,color=GRID); a2.grid(axis="y",visible=False)
+    fig.text(0.5,-0.04,"CYP mROAST FDR: 0.015 full cohort; 0.120 excluding F0 (exploratory association)",ha="center",fontsize=11,color=MUTE)
     fig.tight_layout(); fig.savefig(f"{OUT}/fig_dimming.png",bbox_inches="tight",pad_inches=0.12); plt.close(fig)
     print("wrote fig_dimming.png")
 except Exception as e:
-    print("SKIPPED fig_dimming.png:",e)
+    raise RuntimeError("Incomplete figure build") from e
 
 # single clean panel — repeat-averaged within-PC detox decline
 try:
@@ -457,16 +466,17 @@ try:
     bio=st[st["stage"]!="F0"]; m,b=np.polyfit(bio["x"],bio["mean"],1); xx=np.array([1,4])
     a1.plot(xx,m*xx+b,color=CONFOUND,lw=2.6,ls=(0,(4,3)),zorder=3)
     a1.set_xticks([0,1,2,3,4]); a1.set_xticklabels(["F0","F1","F2","F3","F4"],fontsize=12); a1.set_xlim(-0.4,4.4)
-    a1.set_ylabel("detox transcripts per PC nucleus\n(depth-matched to 1,500 UMIs)")
-    a1.set_title("Within pericentral cells, detox output falls with fibrosis",loc="left",fontsize=14)
-    a1.annotate("ρ = −0.461,  p = 0.0041\n(donor-level trend; 8 draws)",xy=(0.96,0.95),xycoords="axes fraction",
+    a1.set_ylabel("five-gene UMIs per PC-like nucleus\n(expected depth 1,500; mean ± donor SD)")
+    a1.set_title("Five-gene burden in PC-like nuclei",loc="left",fontsize=14)
+    trend=wd.set_index("stage").loc["trend_rho"]
+    a1.annotate(f"ρ = {trend['mean']:+.3f},  p = {trend['sd']:.4f}\n(donor-level trend; 8 draws)",xy=(0.96,0.95),xycoords="axes fraction",
                 ha="right",va="top",fontsize=13.5,color=CONFOUND,fontweight="bold")
     a1.annotate("measured on detox genes separate from the GLUL/CYP3A4 gates",xy=(0.03,0.06),xycoords="axes fraction",fontsize=10.5,color=MUTE,style="italic")
     clean(a1)
     fig.tight_layout(); fig.savefig(f"{OUT}/fig_within_pc_detox.png",bbox_inches="tight",pad_inches=0.12); plt.close(fig)
     print("wrote fig_within_pc_detox.png")
 except Exception as e:
-    print("SKIPPED fig_within_pc_detox:",e)
+    raise RuntimeError("Incomplete figure build") from e
 
 # gene-set robustness landscape — competitive (camera, x) vs self-contained (roast, y); one point per program
 try:
@@ -510,12 +520,12 @@ try:
     ax.set_xlim(*xlim); ax.set_ylim(*ylim)
     ax.set_xlabel("Competitive test (camera) — signed −log10 FDR        ← down   ·   up →")
     ax.set_ylabel("Self-contained test (roast)\n← down   ·   up →")
-    ax.set_title("Of every program tested, only pericentral detox is robust in both tests")
+    ax.set_title("CYP, EMT and ductular sets pass both tests in the full cohort")
     for sp in ("top","right"): ax.spines[sp].set_visible(False)
     fig.tight_layout(); fig.savefig(f"{OUT}/fig_geneset_landscape.png",bbox_inches="tight",pad_inches=0.14); plt.close(fig)
     print("wrote fig_geneset_landscape.png")
 except Exception as e:
-    print("SKIPPED fig_geneset_landscape:",e)
+    raise RuntimeError("Incomplete figure build") from e
 
 # landmark-set decomposition: the "identity" set is >half detox by construction; its dip is the detox members
 try:
@@ -547,7 +557,11 @@ try:
     fig.tight_layout(); fig.savefig(f"{OUT}/fig_landmark_decomp.png",bbox_inches="tight",pad_inches=0.14); plt.close(fig)
     print("wrote fig_landmark_decomp.png")
 except Exception as e:
-    print("SKIPPED fig_landmark_decomp:",e)
+    raise RuntimeError("Incomplete figure build") from e
 
 print("wrote figures to", OUT)
 for f in sorted(os.listdir(OUT)): print("  ", f)
+
+expected=['fig_stress.png', 'fig_anchor2x2.png', 'fig_result2.png', 'fig_result3.png', 'fig_secondary.png', 'fig_gradient_schematic.png', 'fig_tost.png', 'fig_volcano.png', 'fig_compositional.png', 'fig_lobe.png', 'fig_explant.png', 'fig_gradient.png', 'fig_dimming.png', 'fig_within_pc_detox.png', 'fig_geneset_landscape.png', 'fig_landmark_decomp.png']
+missing=[n for n in set(expected) if not (Path(OUT)/n).is_file()]
+if missing: raise SystemExit(f"Incomplete figure build: {missing}")

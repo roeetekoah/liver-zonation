@@ -6,7 +6,7 @@
 # burden) is in geneset_verify_test4.py.
 #
 # TEST 1  CPM vs edgeR-TMM camera (TMM is robust to composition)
-# TEST 2  limma::mroast  (SELF-CONTAINED rotation test -- absolute, not relative to transcriptome)
+# TEST 2  limma::mroast  (SELF-CONTAINED rotation test on normalized RNA expression)
 # TEST 3  contaminant removal: drop up-with-fibrosis genes (biliary/EMT/IFN set members + any gene
 #         rho_F>0 & fdr_trend<0.05 in dge_genomewide.csv), renormalize (TMM), re-test detox sets.
 #
@@ -76,8 +76,8 @@ cat(sprintf("TMM norm factors range: %.3f - %.3f\n", min(dge$samples$norm.factor
 idx <- ids2indices(sets, rownames(logcpm))
 
 # ============================ TEST 1: camera CPM vs TMM ===================================
-cam_cpm <- camera(logcpm, idx, design, contrast="F")
-cam_tmm <- camera(logtmm, idx, design, contrast="F")
+cam_cpm <- camera(logcpm, idx, design, contrast="F", inter.gene.cor=0.01, use.ranks=FALSE)
+cam_tmm <- camera(logtmm, idx, design, contrast="F", inter.gene.cor=0.01, use.ranks=FALSE)
 cam_cpm$gene_set <- rownames(cam_cpm); cam_tmm$gene_set <- rownames(cam_tmm)
 m <- merge(cam_cpm[, c("gene_set","NGenes","Direction","PValue","FDR")],
            cam_tmm[, c("gene_set","Direction","PValue","FDR")],
@@ -95,7 +95,7 @@ keepc <- intersect(c("gene_set","NGenes","PropDown","PropUp","Direction","PValue
 roast_out <- roast_res[, keepc]
 roast_out <- roast_out[order(roast_out$PValue), ]
 write.csv(roast_out, file.path(OUTD, "geneset_verify_roast.csv"), row.names=FALSE)
-cat("\n=== TEST 2: mroast SELF-CONTAINED rotation test (TMM, absolute direction) ===\n")
+cat("\n=== TEST 2: mroast SELF-CONTAINED rotation test (TMM, normalized expression direction) ===\n")
 print(roast_out, row.names=FALSE, digits=3)
 
 # ============================ TEST 3: contaminant removal ================================
@@ -122,8 +122,8 @@ detox_sets <- list(pericentral_anchors=sets$pericentral_anchors,
                    urea_cycle         =sets$urea_cycle)
 idx2t <- ids2indices(detox_sets, rownames(logtmm2))
 idx2c <- ids2indices(detox_sets, rownames(logcpm2))
-cam_decontam_tmm <- camera(logtmm2, idx2t, design, contrast="F")
-cam_decontam_cpm <- camera(logcpm2, idx2c, design, contrast="F")
+cam_decontam_tmm <- camera(logtmm2, idx2t, design, contrast="F", inter.gene.cor=0.01, use.ranks=FALSE)
+cam_decontam_cpm <- camera(logcpm2, idx2c, design, contrast="F", inter.gene.cor=0.01, use.ranks=FALSE)
 cam_decontam_tmm$gene_set <- rownames(cam_decontam_tmm)
 cam_decontam_cpm$gene_set <- rownames(cam_decontam_cpm)
 d <- merge(cam_decontam_cpm[, c("gene_set","NGenes","Direction","PValue","FDR")],

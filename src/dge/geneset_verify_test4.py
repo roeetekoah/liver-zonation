@@ -1,13 +1,7 @@
-"""TEST 4 of the adversarial detox-dimming verification: the ABSOLUTE, NON-COMPOSITIONAL
-measure. Within-PC-cell detox burden = detox UMIs per pericentral nucleus on DEPTH-MATCHED
-(binomial-thinned to B=1500 UMIs) counts. This is per-cell and depth-matched, so it is immune
-to the compositional/library-budget concern that afflicts CPM camera/GSEA.
+"""Five-gene within-PC burden after depth matching (relative to sequencing budget).
 
-Reproduces mde.py's pipeline EXACTLY (same DETOX genes, same PC gate, same thinning), then
-tabulates the per-stage mean within-PC detox burden + donor-level Spearman trend + the F1->F4
-contrast vs the published MDE. Donor-level inference, biopsy-only (CL*/Healthy excluded).
-
-Output: results/tables/analysis/geneset_verify_within_pc_detox.csv
+Donors contribute the mean of usable thinning draws (>=20 PC nuclei in a draw).
+This measure remains compositional and is distinct from the 13-gene CYP set.
 """
 import os, sys
 import numpy as np, pandas as pd
@@ -54,14 +48,22 @@ def per_donor(hep):
             rows.append(dict(donor=d, F=s['F'].iloc[0], draw=draw, n_pc=len(pcm),
                              detox=(pcm['detoxsum'].mean() if len(pcm) >= 20 else np.nan)))
     return pd.DataFrame(rows).groupby(['donor','F'],as_index=False).agg(
-        n_pc=('n_pc','mean'),detox=('detox','mean'))
+        n_pc=('n_pc','mean'),detox=('detox','mean'),usable_draws=('detox','count'))
 
 
 def main():
     D = per_donor(load())
+    D.to_csv(config.ANALYSIS_TABLES / 'within_pc_detox_donors.csv', index=False)
     Dd = D.dropna(subset=['detox', 'F']).copy()
-    print(f"biopsy donors with >=20 PC nuclei: n={len(Dd)} of {len(D)}")
+    print(f"biopsy donors with at least one usable draw (>=20 PC nuclei): n={len(Dd)} of {len(D)}")
     print(f"F dist among usable: {[int((Dd.F==f).sum()) for f in [0,1,2,3,4]]}\n")
+
+    sensitivities = []
+    for label, part in [('all_F0_F4', Dd), ('exclude_F0', Dd[Dd.F > 0])] + [
+        (f'omit_{d}', Dd[Dd.donor != d]) for d in Dd.donor]:
+        r = stats.spearmanr(part.F, part.detox)
+        sensitivities.append(dict(scenario=label, n=len(part), rho=r.statistic, p=r.pvalue))
+    pd.DataFrame(sensitivities).to_csv(config.ANALYSIS_TABLES / 'within_pc_detox_sensitivity.csv', index=False)
 
     # per-stage mean within-PC detox burden (UMIs/nucleus), donor-level
     rows = []
@@ -93,7 +95,6 @@ def main():
     print(f"\nF1->F4 within-PC detox burden: {a.mean():.3f} -> {b.mean():.3f} "
           f"(diff {diff:+.3f}, 95% CI [{ci[0]:+.3f}, {ci[1]:+.3f}])")
     print(f"  Welch t={tt.statistic:.3f} p={tt.pvalue:.3f}  Cohen d={cohend:+.3f}")
-    print(f"  published MDE (F1 vs F4, 80% power) = 2.782 UMIs/nuc; |observed diff| = {abs(diff):.3f}")
 
     rows.append(dict(stage='trend_rho', nDonors=len(Dd), mean=round(rho.correlation, 3),
                      sd=round(rho.pvalue, 4), vmin=np.nan, vmax=np.nan))

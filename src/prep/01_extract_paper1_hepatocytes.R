@@ -2,24 +2,18 @@
 # Robust extraction of Paper 1 hepatocytes + metadata for the Python pipeline.
 # Auto-detects the cell-type and stage columns (no manual editing).
 # Run from the repo root:   Rscript src/prep/01_extract_paper1_hepatocytes.R
-suppressMessages({ library(Seurat); library(Matrix) })
+suppressMessages({ library(SeuratObject); library(Matrix) })
 
-# resolve repo root from this script's location (src/prep/ -> ../../)
-.args <- commandArgs(trailingOnly = FALSE)
-.sf <- sub("^--file=", "", .args[grep("^--file=", .args)])
-SCRIPT_DIR <- if (length(.sf)) dirname(normalizePath(.sf)) else getwd()
-ROOT     <- normalizePath(file.path(SCRIPT_DIR, "..", ".."))
+# Run from the repository root, consistently with the other extraction scripts.
+ROOT <- normalizePath(".")
 DATA_ROOT <- Sys.getenv("LIVER_ZONATION_DATA_ROOT", unset=file.path(ROOT, "data"))
 RESULTS   <- Sys.getenv("LIVER_ZONATION_RESULTS_ROOT", unset=file.path(ROOT, "results"))
 RAW      <- file.path(DATA_ROOT, "raw")
 PROC_P1  <- file.path(DATA_ROOT, "processed", "paper1")
 
-# find the actual .rds FILE (the .gz may have extracted into a same-named folder)
-rdsf <- list.files(RAW, pattern = "GSE202379.*\\.rds$", recursive = TRUE, full.names = TRUE)
-rdsf <- rdsf[!dir.exists(rdsf)]                       # keep files, drop the directory
-if (length(rdsf) == 0) stop("No GSE202379*.rds FILE found (only a folder?). Check the extraction.")
-rds  <- rdsf[which.max(file.info(rdsf)$size)]         # the real object is the biggest one
-cat("Reading", rds, "...\n"); obj <- readRDS(rds)
+source(file.path(ROOT,"src","prep","input_path.R"))
+rds <- find_paper1_rds(DATA_ROOT)
+cat("Reading",rds,"...\n"); obj <- readRDS(rds)
 cat("class:", class(obj)[1], "| cells:", ncol(obj), "| genes:", nrow(obj), "\n")
 
 md <- obj@meta.data
@@ -44,7 +38,7 @@ sink()
 # ---- auto-detect the cell-type column (one whose values include 'hepato...') ----
 ct_col <- NA
 for (c in colnames(md)) if (any(grepl("hepato", low(md[[c]])))) { ct_col <- c; break }
-if (is.na(ct_col)) stop("No column has a 'hepato...' label; inspect results/meta_preview.txt and tell Claude.")
+if (is.na(ct_col)) stop("No column has a 'hepato...' label; inspect results/meta_preview.txt.")
 labs <- unique(as.character(md[[ct_col]]))
 hep_labels <- labs[grepl("hepato", low(labs))]
 

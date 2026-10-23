@@ -8,7 +8,8 @@ suppressMessages({library(SeuratObject); library(Matrix)})
 
 ROOT <- normalizePath(".")
 DATA_ROOT <- Sys.getenv("LIVER_ZONATION_DATA_ROOT", unset=file.path(ROOT, "data"))
-RDS <- file.path(DATA_ROOT, "raw", "GSE202379_SeuratObject_AllCells.rds", "GSE202379_SeuratObject_AllCells.rds")
+source(file.path(ROOT,"src","prep","input_path.R"))
+RDS <- find_paper1_rds(DATA_ROOT)
 OUT <- file.path(DATA_ROOT, "processed", "paper1", "raw_panel_counts.csv")
 dir.create(dirname(OUT), recursive=TRUE, showWarnings=FALSE)
 if (!file.exists(RDS)) stop("Missing Seurat input: ", RDS, "\nRun scripts/download_data.sh and extract the .rds.gz first.")
@@ -60,6 +61,9 @@ colnames(sub) <- present
 
 # --- provenance from meta.data (fall back to NA if a column is absent) ---
 md <- obj@meta.data
+stopifnot(identical(colnames(cnt),rownames(md)), all(is.finite(cnt@x)),
+          all(cnt@x>=0), all(cnt@x==round(cnt@x)),
+          all(Matrix::colSums(cnt)==md$nCount_RNA))
 getcol <- function(nm) if (nm %in% colnames(md)) md[[nm]] else rep(NA, nrow(md))
 out <- data.frame(
   cell_id   = colnames(obj),
@@ -75,3 +79,5 @@ out <- cbind(out, sub)
 cat("writing", OUT, " rows:", nrow(out), " gene cols:", length(present), "\n")
 write.csv(out, OUT, row.names=FALSE)
 cat("DONE\n")
+
+write.csv(cbind(cell_id=rownames(md),md), file.path(dirname(OUT),"metadata_all_cells.csv"), row.names=FALSE)

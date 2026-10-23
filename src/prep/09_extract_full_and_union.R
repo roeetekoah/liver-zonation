@@ -10,7 +10,8 @@
 suppressMessages({library(SeuratObject); library(Matrix)})
 ROOT <- normalizePath(".")
 DATA_ROOT <- Sys.getenv("LIVER_ZONATION_DATA_ROOT", unset=file.path(ROOT, "data"))
-RDS   <- file.path(DATA_ROOT, "raw", "GSE202379_SeuratObject_AllCells.rds", "GSE202379_SeuratObject_AllCells.rds")
+source(file.path(ROOT,"src","prep","input_path.R"))
+RDS <- find_paper1_rds(DATA_ROOT)
 UNION <- file.path(ROOT, "data", "signatures", "_curated_union.txt")
 OUTD  <- file.path(DATA_ROOT, "processed", "paper1")
 dir.create(OUTD, recursive=TRUE, showWarnings=FALSE)
@@ -28,6 +29,9 @@ cnt <- tryCatch(LayerData(obj, assay="RNA", layer="counts"),
 cat("counts dim:", paste(dim(cnt), collapse=" x "), " integer:", all(cnt@x==round(cnt@x)), "\n")
 
 md <- obj@meta.data
+stopifnot(identical(colnames(cnt),rownames(md)), all(is.finite(cnt@x)),
+          all(cnt@x>=0), all(cnt@x==round(cnt@x)),
+          all(Matrix::colSums(cnt)==md$nCount_RNA))
 getcol <- function(nm) if (nm %in% colnames(md)) md[[nm]] else rep(NA, nrow(md))
 donor <- as.character(getcol("Patient.ID"))
 stage <- as.character(getcol("Disease.status"))

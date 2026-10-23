@@ -1,8 +1,6 @@
 # decontX ambient-removal -> re-pseudobulk biopsy hepatocytes -> re-run Plan A (F4-vs-F1).
-# THE test of ambient-vs-real for the biliary/transdiff program (F18). decontX uses the cell-type labels
-# to estimate, per cell, how much of its counts are contamination from OTHER lineages (e.g. cholangiocyte
-# EPCAM appearing inside a hepatocyte nucleus), and subtracts it. If EPCAM/SOX4/SOX9/GRHL2 VANISH from the
-# F4-vs-F1 result after decontamination -> ambient. If they SURVIVE -> likely real hepatocyte signal.
+# Exploratory sensitivity for per-gene Plan A, not a proof of source attribution.
+# Removal or persistence can reflect correction assumptions; this does not test CYP sets.
 suppressMessages({library(SeuratObject); library(Matrix); library(decontX); library(edgeR)})
 ROOT<-normalizePath("."); DATA_ROOT<-Sys.getenv("LIVER_ZONATION_DATA_ROOT",unset=file.path(ROOT,"data")); RESULTS_ROOT<-Sys.getenv("LIVER_ZONATION_RESULTS_ROOT",unset=file.path(ROOT,"results"))
 RDS<-file.path(DATA_ROOT,"raw","GSE202379_SeuratObject_AllCells.rds","GSE202379_SeuratObject_AllCells.rds")

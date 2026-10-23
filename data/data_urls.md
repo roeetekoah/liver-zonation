@@ -1,13 +1,11 @@
-# Raw data — download manifest
+# Historical and optional source-download manifest
 
 All raw inputs live in `data/raw/` (git-ignored — **never commit these**; multi-GB + copyrighted).
-Recreate them on any machine with `bash scripts/download_data.sh`, or grab individual files below.
+The current minimum route needs only the Paper 1 Seurat object. `bash scripts/download_data.sh` downloads that object; `--with-atlas` adds optional atlas files. See [REPRODUCING.md](../REPRODUCING.md).
 
-> URLs compiled from the two papers' data-availability sections + the Paper 2 GitHub/Zenodo.
-> Not independently re-verified here — if a Zenodo link 404s it may need the access token printed in
-> the paper / the `OranYak/Human-liver` README (records can be embargoed).
+Source availability checked on 11 October 2026: the required GEO object and source/article links responded. Zenodo file requests returned HTTP 403 in the automated check, so optional atlas downloads remain access-unverified. The record description was accessible through the web reader; this does not prove file-download access. These optional inputs are not prerequisites for the bounded route.
 
-## Minimal set (everything the project actually needs)
+## Historical broader input inventory (not the current minimum)
 
 | File | Source | URL |
 |---|---|---|

@@ -68,6 +68,6 @@ def main():
     pd.DataFrame(rows).to_csv(os.path.join(str(config.ANALYSIS_TABLES),'mde_table.csv'),index=False)
     print("\nwrote mde_table.csv")
     print("Read: MDE is the smallest true difference detectable at 80% power; MDE/mean >> 100% at the thin")
-    print("ends (F0 n=2, F4 n=4) => only near-total collapse is excludable, not moderate change.")
+    print("ends (F0 n=2, F4 n=4) => these normal-approximation MDEs describe limited sensitivity, not an exclusion test.")
 
 if __name__=='__main__': main()

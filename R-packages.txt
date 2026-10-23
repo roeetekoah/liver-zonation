@@ -1,6 +1,8 @@
 R 4.4.3
-SeuratObject 5.4.0
-Matrix 1.7-2
+# Bounded models
 edgeR 4.4.2
 limma 3.62.2
-celda 1.22.1
+# Extraction API fixture
+SeuratObject 5.4.0
+Matrix 1.7-2
+# Optional decontX requires the separate decontX package; not verified here.

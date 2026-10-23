@@ -1,7 +1,7 @@
 # Independent cross-check of geneset_tests.py using limma::camera.
 # camera is a COMPETITIVE gene-set test that adjusts the variance-inflation for INTER-GENE
-# CORRELATION within the set -- the standard guard against GSEA-permutation anticonservatism.
-# Self-contained: rebuilds the donor-level log2-CPM pseudobulk exactly as dge_genomewide.py,
+# CORRELATION within the set -- here using a preset correlation of 0.01, not a set-specific estimate.
+# This script rebuilds the donor-level log2-CPM pseudobulk exactly as dge_genomewide.py,
 # fits a fibrosis-stage (continuous F) design at DONOR level, and runs camera per pre-specified set.
 # Output: results/tables/analysis/geneset_camera.csv
 suppressMessages({library(limma)})
@@ -62,7 +62,7 @@ sets <- list(
   CTRL_ER_stress = c("HSPA5","DDIT3","ATF4","XBP1","HERPUD1","DNAJB9","EDEM1","SEC61B","PDIA4","PDIA6","HYOU1","MANF","CALR","HSP90B1","SDF2L1","DNAJC3","ERN1","ATF6","SEL1L","SYVN1")
 )
 idx <- ids2indices(sets, rownames(logcpm))   # map symbols -> row indices
-res <- camera(logcpm, idx, design, contrast="F")  # competitive, inter-gene-correlation adjusted
+res <- camera(logcpm, idx, design, contrast="F", inter.gene.cor=0.01, use.ranks=FALSE)  # competitive, inter-gene-correlation adjusted
 res$gene_set <- rownames(res)
 res$n_in_set <- sapply(sets[res$gene_set], length)
 res <- res[, c("gene_set","NGenes","n_in_set","Direction","PValue","FDR")]
