@@ -60,7 +60,7 @@ Each command has a log. `run-manifest.json` records input/source hashes, Python 
 
 ## Figures and technical report
 
-The complete report figures require the panel/metadata for the gradient and cell-type panel, plus committed supporting tables. Run from the repository root:
+To rebuild the presentation graphics from the panel data, metadata and supporting tables, run the following command from the repository root.
 
 ```bash
 python presentation/make_figures.py \
@@ -68,7 +68,11 @@ python presentation/make_figures.py \
   --output-root /path/to/new-empty-assets
 ```
 
-An incomplete build raises an error. Review the generated files, then copy the verified assets into `presentation/assets/`. Build `reports/Report_complete.tex` from `reports/` with pdfLaTeX twice so the contents and cross-references resolve. Figure generation and report compilation are separate from model verification. Historical decks and older report editions are preserved outside this curated release and in Git history.
+Review the presentation graphics before copying them into `presentation/assets/`.
+
+The report uses the finished plots under `reports/figures/`. From `reports/`, run the following command twice to resolve cross-references.
+
+    pdflatex -no-shell-escape -halt-on-error Report_complete.tex
 
 ## Method boundaries and determinism
 

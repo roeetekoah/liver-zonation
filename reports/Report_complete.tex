@@ -1,279 +1,345 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.0cm,top=2.2cm,bottom=2.2cm]{geometry}
-\usepackage{amsmath,amssymb}
-\usepackage{enumitem}
-\usepackage{booktabs,array}
-\usepackage{graphicx}
-\graphicspath{{../presentation/assets/}{./}}
-\usepackage{float}
-\usepackage{placeins}
-\usepackage{xcolor}
-\usepackage{caption}
-\captionsetup{font=small,labelfont=bf}
-\usepackage[colorlinks=true, linkcolor=blue!45!black, urlcolor=blue!45!black, citecolor=blue!45!black]{hyperref}
-\hypersetup{pdftitle={LiZARD --- Liver Zonation Analysis, Robustness \& Donor effects.},pdfauthor={Roee Tekoah},pdflang={en}}
-\usepackage{parskip}
-\setlength{\emergencystretch}{3em}
-\usepackage{fancyhdr}
-\setlength{\headheight}{13.6pt}
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[top=23mm,bottom=22mm,left=22mm,right=22mm,headheight=22pt,headsep=17pt,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,graphicx,xcolor,booktabs,array,enumitem,fancyhdr}
+\definecolor{sea}{HTML}{006A68}
+\definecolor{ink}{HTML}{1D3543}
+\definecolor{subtle}{HTML}{475F6B}
+\definecolor{hairline}{HTML}{AAC6C6}
+\usepackage[colorlinks=true,allcolors=sea,pdftitle={LiZARD | Liver Zonation Analysis, Robustness and Donor Effects},pdfauthor={Roee Tekoah},pdfdisplaydoctitle=true]{hyperref}
 \pagestyle{fancy}\fancyhf{}
-\lhead{Computational Genomics 76553}\rhead{LiZARD}\cfoot{\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\sffamily\textcolor{sea}{\bfseries LiZARD}\quad\textcolor{subtle}{Liver zonation in human fibrosis}}
+\fancyhead[R]{\small\sffamily\textcolor{subtle}{Roee Tekoah}}
+\fancyfoot[C]{\small\color{subtle}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{hairline}\leaders\hrule height .45pt\hfill}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\emergencystretch=1em
+\newcommand{\plotfig}[4][trim=0 0 0 0]{\par\smallskip
+\makebox[\linewidth]{\includegraphics[width=#2\linewidth,#1]{figures/#3}}\par
+\refstepcounter{figure}\label{fig:#3}{\small\color{subtle}\textcolor{sea}{\textbf{Figure \thefigure.}}\enspace #4\par}\smallskip}
+\newcommand{\subhead}[1]{\par\medskip{\large\bfseries\color{sea}#1\par}\nobreak}
+\newcommand{\kicker}[1]{{\small\bfseries\sffamily\color{sea}#1\par}}
+\newcommand{\gene}[1]{\textit{#1}}
+\newcommand{\tabstart}{\begin{center}\small}
+\newcommand{\tabend}{\end{center}}
+\newcommand{\FDR}{\mathrm{FDR}}
+\newcommand{\PC}{\mathrm{PC}}
+\newcommand{\PP}{\mathrm{PP}}
 \begin{document}
-{\LARGE\bfseries\raggedright LiZARD\par}
-{\large\bfseries\raggedright Liver Zonation Analysis, Robustness \& Donor effects.\par}
-\vspace{0.25em}
-\noindent A donor-aware computational reanalysis of liver zonation in chronic disease.\par
-\vspace{0.45em}
-\noindent\textbf{Roee Tekoah}\par
-\vspace{0.12em}
-\noindent{\small\color{black!55}Computational Genomics 76553~~·~~Hebrew University of Jerusalem~~·~~Hackathon}\par
-\vspace{0.45em}
-\noindent\textcolor{black!40}{\rule{\textwidth}{0.7pt}}\par
-\vspace{0.6em}
+\color{ink}
+\thispagestyle{plain}
+\kicker{THE HEBREW UNIVERSITY OF JERUSALEM\hfill COMPUTATIONAL GENOMICS\enspace 76553}
+\vspace{7pt}
+{\fontsize{32}{38}\selectfont\bfseries LiZARD\par}
+{\LARGE Liver Zonation Analysis, Robustness \& Donor Effects\par}
+{\normalsize Roee Tekoah\hfill Hackathon, 23 June 2026\par}
+{\color{hairline}\rule{\linewidth}{.6pt}\par}
+\medskip
+{\Large\bfseries Does the liver lose its division of labour as fibrosis advances?\par}
+A hepatocyte near a central vein and one near a portal tract do different work. Gribben et al.\ [1] reported that in human metabolic dysfunction-associated steatotic liver disease (MASLD), these regional differences progressively fade and hepatocytes acquire features of bile duct cells. I revisited the single-nucleus RNA data to ask how much of that trajectory is visible when tissue is collected the same way.
 
-{\small\noindent\textbf{Abstract.~}Gribben et al.\ (Nature 2024) reported that, during human metabolic-dysfunction--associated steatotic liver disease (MASLD), hepatocytes progressively lose their porto-central \emph{zonation} and acquire a cholangiocyte-like (biliary) identity. Using the deposited single-nucleus RNA-seq data, we asked whether the transcriptomic evidence for \emph{progressive} de-zonation survives once the way each sample was obtained is taken into account. In this cohort, endpoint source groups are confounded with tissue acquisition: the F0--F4 disease spectrum consists of 16-gauge needle biopsies, whereas the healthy and end-stage groups are organ tissue, so the apparent healthy-to-end-stage trajectory is also an acquisition trajectory. The endpoint groups also carry a cross-lineage stress signature compatible with acute acquisition or handling effects. Restricting the analysis to the acquisition-matched needle biopsies (38 donors across F0--F4; 36 across the inferential F1--F4 axis) and working on raw RNA counts with matched expected sequencing depth and the donor as the unit of inference, we find \textbf{no clear transcriptional de-zonation signal}: selected pericentral, periportal, strict dual-coexpression and double-negative measurements are flat or non-monotone across fibrosis. Precision is limited: the F1-to-F4 pericentral-fraction difference is $+3.45$ percentage points (90\% CI $-13.63$ to $+20.54$), and equivalence is not established at either the fixed $\pm5$- or $\pm10$-point margin. A genome-wide per-gene pseudobulk scan finds no tested zonation marker significant in the named per-gene contrast (GLUL F4-vs-F1 FDR 0.80); its significant hits include a biliary/ductular-marker rise at cirrhotic F4 inside hepatocyte-labelled nuclei, whose source remains unresolved. Defined gene-set tests (CAMERA, mROAST; saved GSEA as a supporting check) and a related five-gene per-cell measure identify an exploratory biopsy-internal association: the \textbf{CYP-related program declines relatively}. The full-cohort signal is the cytochrome-P450 xenobiotic core --- the only downward detox-related set significant in both a competitive and a self-contained gene-set test (camera FDR $2\times10^{-6}$, roast FDR 0.015) --- and an eight-draw, depth-matched per-cell summary declines from 11.86 to 9.02 transcripts per pericentral nucleus from F1 to F4 (donor-level Spearman $\rho=-0.461$, $p=0.0041$). The CYP self-contained support is cohort-sensitive (mROAST FDR 0.120 without F0; 0.0615 after omitting one F4 donor), so we treat this as an exploratory association. This is a \emph{relative} decline within a fixed sequencing budget, not proven absolute molecule loss, and the data do not establish whether it reflects within-cell regulation or a shift among pericentral subzones. We re-examine only the single-nucleus transcriptional evidence; the paper's imaging, protein, organoid and spatial findings are not addressed.}\par\vspace{0.5em}
+The critical comparison is hidden inside a single fibrosis score. \textbf{Nine donors have cirrhosis, scored F4.} Four contributed a needle biopsy. The other five contributed an explanted liver at end stage. Pooling them would change the kind of tissue in the analysis just where the largest biological change is expected.
+\plotfig{.97}{cohort}{Each symbol represents one donor. The 38 needle biopsies span the entire fibrosis scale. Healthy organ donors and end-stage explants sit outside this acquisition-matched series.}
+\subhead{Regional markers and specialised expression}
+Across biopsies I found no clear progressive loss of regional marker patterns. The estimated change in the pericentral fraction between F1 and F4 was \(+3.45\) percentage points, with a 90\% interval from \(-13.63\) to \(+20.54\). A substantial decline remains compatible with the data.
 
-\setcounter{tocdepth}{2}
-\begingroup\renewcommand{\contentsname}{\normalsize Contents}{\small\tableofcontents}\endgroup
-\vspace{0.6em}
+Yet a group of genes involved in detoxification showed lower relative expression at higher stages, even among nuclei that retained pericentral markers. Mean counts for five detoxification genes fell from 11.86 to 9.02 per pericentral nucleus at matched sequencing depth. Statistical support for the broader CYP association depended on which donors entered the analysis.
 
-\noindent\textit{Research case study and purpose-built Python/R analysis suite.} I developed the workflow, carried out the computational reanalysis, and wrote this report. The work uses public data and established statistical methods. The original project was completed for Computational Genomics 76553; this is the portfolio edition, revised 11 October 2026.
+Biliary markers also increased in samples labelled as hepatocytes. Only about 0.4\% of hepatocyte nuclei robustly expressed multiple biliary markers together, so the source of that increase remains unresolved.
 
-\vspace{0.4em}
-\begin{table}[H]
-\centering\small
-\begin{tabular}{ll}
+\vfill
+{\color{hairline}\rule{\linewidth}{.6pt}\par}
+{\small\color{subtle}I developed the Python/R workflow, carried out the computational reanalysis and wrote this report. I used the public \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE202379}{GSE202379} data from Gribben et al.\ [1] and established statistical methods.\par}
+
+\newpage
+\section{Which donors can be compared?}
+Blood flows from portal tracts towards central veins. Along that path oxygen, nutrients and \mbox{Wnt/R-spondin} signalling vary, and hepatocytes specialise [9]. Periportal (PP) cells express urea-cycle and gluconeogenic genes such as \gene{ASS1} and \gene{PCK1}. Pericentral (PC) cells express \gene{GLUL} for glutamine synthesis and cytochrome P450 genes such as \gene{CYP3A4} and \gene{CYP2E1}.
+
+A loss of this distinction could mean fewer cells at one end, more cells expressing both programmes or weaker expression within cells that still retain their regional identity. A separate question is whether hepatocytes expressing \gene{ALB} also begin to express biliary markers such as \gene{KRT7}, \gene{KRT19} and \gene{SOX9}.
+
+\subhead{A shift across several liver cell types}
+The single-nucleus RNA sequencing dataset contains 99,809 nuclei after quality control, including 69,426 labelled as hepatocytes. Disease biopsies were 16-gauge cores from the right lobe. Healthy deceased donors and end-stage explants supplied organ tissue cut into cubes. Sequencing run was also associated with tissue source (Cramér's \(V=0.84\)). These differences can affect RNA measurements [6--8,10].
+\plotfig{.99}{stress}{A. Mean stress-module counts per hepatocyte nucleus at matched expected depth (1,500 UMIs). Dots show donors and bars show means on a square-root axis. B. Immediate-early gene expression by lineage. Ratios compare explants with biopsies. Both panels use four thinning draws.}
+I summed counts for six immediate-early genes (\gene{FOS}, \gene{JUN}, \gene{JUNB}, \gene{JUND}, \gene{ATF3}, \gene{DUSP1}) and two heat-shock genes (\gene{HSPA1A}, \gene{HSPA1B}). At matched depth, mean module counts rose from 0.074 in biopsies to 0.282 in healthy tissue and 1.675 in explants. Before thinning, the corresponding fractions with at least two stress transcripts were 5.3\%, 24.7\% and 76.9\%.
+
+The immediate-early signal was 18.5 times higher in explants than biopsies in hepatocytes and 18.2 times higher in endothelial cells. The heat-shock signal rose roughly 66-fold in hepatocytes. By comparison, hypoxia-related transcripts rose only about 1.7-fold in hepatocytes and 2.6-fold in endothelial cells.
+
+A response this widespread makes tissue handling a plausible contributor. Disease could also affect several lineages. I therefore estimate stage differences within the biopsy series and examine the explants separately.
+
+\newpage
+\section{Counting regional identities}
+A correlation between marker scores pooled over nuclei can change when sequencing depth or the mix of donors changes. It also leaves open whether a weaker gradient reflects loss of markers or more cells expressing markers from both ends. To distinguish those cases I counted molecules within each nucleus, then compared donors.
+
+\subhead{Equalising the chance to detect a transcript}
+I extracted raw unique molecular identifier (UMI) counts from the RNA assay of the deposited Seurat object. The default SCT assay contains model-transformed values. For co-detection, the distinction between one observed molecule and two matters.
+
+Let \(X_{ig}\) be the raw count for gene \(g\) in nucleus \(i\) and \(E_i=\sum_g X_{ig}\) its library size. I retained nuclei with \(E_i\geq 1{,}500\) and sampled each gene's count in draw \(d\) as
+\[
+  X'_{ig,d}\sim\operatorname{Binomial}\!\left(X_{ig},\frac{1{,}500}{E_i}\right),
+  \qquad
+  \mathbb{E}\!\left[\sum_g X'_{ig,d}\right]=1{,}500.
+\]
+The realised total varies. A nucleus sequenced to twice the target depth has each molecule retained with probability one half. This removes a simple advantage of deeper libraries at the cost of discarding shallow nuclei. The resulting fractions describe eligible nuclei only.
+
+\subhead{Five mutually exclusive outcomes}
+The pericentral panel contains \gene{GLUL} and \gene{CYP3A4}. The periportal panel contains \gene{ASS1}, \gene{PCK1}, \gene{HAL} and \gene{ALDOB}. Within one draw, let \(P_k\) and \(Q_k\) count distinct PC and PP markers, respectively, with at least \(k\) UMIs each.
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
 \toprule
-\textbf{Course} & Computational Genomics 76553 -- Hackathon \\
-\textbf{Date} & 2026-06-23 \\
-\textbf{Dataset} & Gribben et al., \emph{Nature} 2024, ``Acquisition of epithelial plasticity in \\
- & human chronic liver disease'' --- GSE202379 (single-nucleus RNA-seq component only) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Introduction}
-
-\subsection{Hepatocyte zonation and epithelial plasticity}
-
-The liver's repeating functional unit, the lobule, carries a steep chemical gradient: blood enters at the portal triads, relatively oxygen- and nutrient-rich, and flows inward to the central vein, where oxygen is depleted. Because a hepatocyte's environment depends on where it sits along this porto-central axis, hepatocytes specialise smoothly along it --- a division of labour called \textbf{zonation}. Broadly, the \textbf{periportal} pole runs much of the urea cycle (ASS1) and gluconeogenesis (PCK1, ALDOB), while the \textbf{pericentral} pole runs glutamine synthesis (GLUL) and cytochrome-P450 xenobiotic metabolism (CYP3A4, CYP2E1), maintained by an oxygen and Wnt/R-spondin gradient emanating from central-vein endothelium. Zonation is \emph{intra}-hepatocyte variation --- a question of \emph{where on the axis} a hepatocyte sits.
-
-This must be kept distinct from \textbf{epithelial plasticity}, which is variation \emph{between} cell types: the normally locked boundary between hepatocyte (ALB) and cholangiocyte/biliary (KRT7, KRT19, SOX9) identity blurring to produce biphenotypic cells. De-zonation is a hepatocyte forgetting its \emph{address}; plasticity is a hepatocyte drifting away from \emph{being a hepatocyte}. The two phenomena are measured with separate gene sets and must not be conflated.
-
-\subsection{The paper and the motivation}
-
-Gribben et al.\ (\emph{Nature} 2024) profiled 47 liver samples by snRNA-seq across the MASLD spectrum (healthy, NAFLD/MASLD, MASH, cirrhosis, end-stage), yielding $\sim$99{,}809 QC-passing nuclei including 69{,}426 hepatocytes. Their headline biology is hepatocyte$\to$cholangiocyte transdifferentiation driven by PI3K-AKT-mTOR, supported by organoid and imaging evidence; as a secondary observation they report that hepatocytes progressively lose zonation, evidenced in the snRNA data by a pericentral-vs-periportal marker correlation (with a Welch's-$t$ comparison) pooled across donors and by a stage-split hepatocyte embedding. It is a careful, high-quality study, and the de-zonation reading is intuitive. The motivation here is narrow and specific: the snRNA de-zonation statistic pools the entire cohort across a sampling discontinuity, and we wanted to know whether the transcriptional signal survives when that discontinuity is removed.
-
-\subsection{Research question}
-
-\begin{itemize}[leftmargin=1.4em]
-  \item \textbf{Primary.} Across an \emph{acquisition-matched} MASLD axis (needle-biopsy fibrosis F1$\to$cirrhotic F4), is there a transcriptional de-zonation signal --- does hepatocyte zonation progressively collapse as the paper reports --- or does that signal disappear once acquisition is matched?
-  \item \textbf{Secondary.} Given no detectable de-zonation signal, what \emph{else} changes genome-wide in the hepatocyte transcriptome across the matched disease axis --- and what is the source of any such change?
-\end{itemize}
-
-\subsection{Hypothesis and operational goals}
-
-The original project was framed around three hypotheses (H1: a de-zonation score rises monotonically with stage; H2: zone-specific programs --- e.g.\ pericentral CYP detox --- collapse earlier/faster; H3: the most de-zonated hepatocytes are the ones gaining biliary identity). Our operational goals reframe these into testable count-based endpoints that survive the confound: (i) quantify the tissue-acquisition confound directly; (ii) replace the relative, depth-sensitive marker-correlation ``ruler'' with a mechanism-resolving anchor classification on raw counts; (iii) bound how large a zonation shift the matched axis could have hidden; and (iv) run an honest genome-wide discovery scan for any other hepatocyte program.
-
-\textbf{Thesis.} The headline transcriptional de-zonation pattern in this cohort is inseparable from tissue acquisition: the healthy and end-stage groups are organ tissue, whereas the disease spectrum is sampled by needle biopsy. On the acquisition-matched biopsy axis, selected zonation measurements show \textbf{no clear progressive de-zonation signal}, but the available donor counts do not establish tight equivalence at $\pm5$ or $\pm10$ percentage points. The per-gene genome-wide scan likewise finds no tested zonation marker significant in the named per-gene contrast; its significant hits include a biliary-marker rise whose source remains an open compositional-versus-intrinsic question. One biopsy-internal trend is supported by gene-set testing and a related five-gene within-PC measure: the \textbf{CYP-related program declines relatively} in relative abundance across fibrosis. The full-cohort evidence concerns the cytochrome-P450 xenobiotic core, significant in both a competitive and a self-contained gene-set test and accompanied by a repeat-averaged per-cell decline. We re-examine only the single-nucleus transcriptional leg of the paper; its imaging, protein, organoid and spatial-architecture evidence are not addressed.
-
-\section{Data and methods}
-
-\subsection{Dataset and the matched axis}
-
-The data are the snRNA-seq component of GSE202379: 47 donors, $\sim$99{,}809 QC-passing nuclei, 69{,}426 of them hepatocytes. From Paper 1's own Methods, tissue was obtained two different ways. The \textbf{disease spectrum} (38 donors, fibrosis F0--F4 $=$ 2/8/12/12/4 donors) came from \emph{16-gauge end-cut needle core biopsies} (``two ultrasound-guided needle core liver biopsies of approximately 2 cm''), right-lobe by construction. The \textbf{healthy} group (4 donors) and the \textbf{end-stage} group (5 donors) are \emph{organ-tissue cubes} (``a cube of approximately 1 cm$^3$ was cut and frozen''), and for the explants (and two healthy donors) tissue was sampled from all three lobes (left, right, caudate). Our disease axis is therefore the \textbf{needle-biopsy donors only}.
-
-A scoping note carried throughout: our ``biopsy F4'' (n$=$4) is \textbf{NASH-with-cirrhosis needle biopsies}, distinct from the 5 end-stage \emph{explant} donors, although both carry fibrosis score F4. The matched axis thus tests \emph{into established cirrhosis}, which is where de-zonation should be most visible if it occurs. F0 (n$=$2) is shown descriptively but is too thin to anchor inference; the inferential weight rests on F1--F4, with the best-powered interior at F1--F3 (n$=$8/12/12).
-
-\subsection{Raw counts, not SCT}
-
-The historical default-assay extraction produced an SCT (regularized-negative-binomial) model output, with depth squeezed to a synthetic budget --- appropriate for visualization but not for molecule-level questions such as co-detection of two markers in one nucleus or sensitivity to ambient RNA. All quantitative claims here are computed on the \textbf{raw RNA UMI counts} extracted from the RNA assay of the Seurat object, never on the SCT matrix.
-
-\subsection{Depth normalization by binomial down-thinning}
-
-Deeper-sequenced nuclei detect more genes for purely technical reasons, which would inflate any detection- or co-detection-based metric. To make detection fair across nuclei we \textbf{down-thin} each nucleus's raw UMIs to a common expected budget of \textbf{1{,}500 UMIs} by binomial thinning with probability $1500/E_{raw}$ (nuclei below the budget are dropped). The realized total varies; this is not exact-total rarefaction. We average metrics across Monte-Carlo draws. The current headline metrics average eight deterministic, gene-specific thinning draws. Earlier budget and marker-set sensitivity summaries are retained as exploratory evidence, separate from the bounded current rerun.
-
-\subsection{Procurement-stress module}
-
-To quantify acute handling/dissociation stress we summed raw UMIs of an 8-gene module of immediate-early and heat-shock genes: \textbf{FOS, JUN, JUNB, JUND, ATF3, DUSP1, HSPA1A, HSPA1B}. A separate HIF/hypoxia panel (VEGFA, SLC2A1, LDHA, CA9, ENO1, PGK1) was held out as a \emph{contrast} to distinguish acute handling from chronic hypoxia. These are reported depth-matched, per nucleus, averaged across donors.
-
-\subsection{Anchor classification (cell-state composition)}
-
-Our central instrument uses two PC markers (GLUL, CYP3A4) and four PP markers (ASS1, PCK1, HAL, ALDOB). Count the \emph{distinct markers} detected at $\ge1$ UMI in each nucleus: $c_{PC}$ and $c_{PP}$. PC-like means $c_{PC}\ge1$ and $c_{PP}<2$; PP-like means $c_{PC}=0$ and $c_{PP}\ge2$; null means $c_{PC}=0$ and $c_{PP}<2$. Strict dual requires at least one PC marker and two PP markers each detected at $\ge2$ UMIs. Weak dual comprises nuclei with $c_{PC}\ge1$ and $c_{PP}\ge2$ that fail strict dual. These five categories are mutually exclusive and exhaustive in each draw. The historical four displayed columns omit weak dual and therefore do not form a complete partition. Counts are averaged across eight draws and divided by the donor's retained nuclei; fractional counts are Monte Carlo averages, not additional cells. Each donor receives equal weight in stage summaries and inference. Earlier marker-set/grid analyses are supporting exploratory checks.
-\subsection{Equivalence / bounding}
-
-We report the donor-level difference and its 90\% confidence interval for F1-vs-F4 (n$=$8 vs 4) and F1-vs-F3 (n$=$8 vs 12), then evaluate the fixed $\pm5$- and $\pm10$-percentage-point equivalence margins. Equivalence is claimed only when the full interval lies inside the chosen margin; the observed interval width is also reported directly as a precision result.
-
-\subsection{Pseudobulk differential expression}
-
-For ``what else changes,'' we summed each biopsy donor's hepatocyte raw UMIs into one count profile (\textbf{donor-level pseudobulk}, the recommended guard against pseudoreplication; Squair et al.\ 2021) and ran \textbf{edgeR}: \texttt{filterByExpr} against the design ($\to$ 21{,}022 genes retained), TMM normalization (which adjusts effective library sizes under its normalization assumptions), and a negative-binomial quasi-likelihood GLM with robust dispersion (common BCV $\sim$ 0.405). The primary contrast is \textbf{F4-vs-F1}; a 5-level omnibus fibrosis test is a secondary screen, and interior contrasts (F2/F3-vs-F1) guard against the thin F4 (n$=$4). A housekeeping panel (ACTB, GAPDH, B2M, MALAT1) was tracked and stayed flat, providing a descriptive normalization check.
-
-\subsection{Ambient / compositional checks}
-
-Any DGE hit was audited for source: (i) \textbf{cross-lineage abundance}; (ii) \textbf{cholangiocyte fraction by stage}; (iii) per-cell co-expression of $\ge$2 biliary markers in hepatocyte-labeled nuclei; (iv) a saved \textbf{decontX sensitivity reanalysis} on the cellular count matrix followed by donor pseudobulk DGE; and (v) a crude \textbf{hepatocyte-cholangiocyte doublet probe} (KRT19/KRT7 $\ge$2 UMI), treated explicitly as exploratory. These checks probe compatibility with compositional explanations; none identifies the source on its own. The decontX result is scoped to the per-gene biliary analysis, not the CYP gene-set trend.
-
-\paragraph{Compact methods table.}
-\begin{table}[H]
-\centering\small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.49\linewidth}@{}}
-\toprule
-Choice & What & Why (custom, non-standard) \\
+Class & PC markers & PP markers & Additional condition \\
 \midrule
-Counts & raw RNA UMIs & SCT is a model output; molecule-level co-detection/ambient \\
- & & questions need raw counts \\
-Unit & donor ($\sim$47) & avoids pseudoreplication of $\sim$10$^4$ nuclei (Squair et al.\ 2021) \\
-Disease axis & needle biopsies, F1$\to$F4 & removes the acquisition confound; endpoints are organ cubes \\
-Depth control & binomial thinning to & matches expected sequencing depth; relative composition remains relevant \\
-(classification) & 1{,}500 UMIs, MC-averaged & \\
-Anchor metrics & mixed explicit thresholds & five disjoint categories; the historical four omit weak dual \\
-Depth control (DGE) & TMM (keep all counts) & thinning would discard the power the count model needs \\
-DGE model & edgeR NB-QL GLM, & small-n calibration (F4 n$=$4); robust QL handles thin strata \\
- & robust dispersion & \\
-Hit audit & cross-lineage, decontX, & probes compositional explanations without closing source attribution \\
- & doublet probe & \\
+PC-like     & \(P_1\geq1\) & \(Q_1<2\)    & --- \\
+PP-like     & \(P_1=0\)    & \(Q_1\geq2\) & --- \\
+Null        & \(P_1=0\)    & \(Q_1<2\)    & --- \\
+Strict dual & \(P_2\geq1\) & \(Q_2\geq2\) & --- \\
+Weak dual   & \(P_1\geq1\) & \(Q_1\geq2\) & Fails the strict dual rule \\
 \bottomrule
-\end{tabular}
-\end{table}
+\end{tabular*}
+\tabend
+For example, one molecule each of \gene{GLUL}, \gene{ASS1} and \gene{PCK1} qualifies as weak dual. Two of each qualify as strict dual. A single detected PP marker alone still counts as null. The labels describe detection under these rules and cannot locate a nucleus in tissue.
 
-\FloatBarrier
-\section{Results}
+\subhead{From nuclei to donors}
+For donor \(j\), let \(N_j\) be the number of eligible nuclei and \(N_{jkd}\) the number assigned to class \(k\) in thinning draw \(d\). The donor's estimated fraction is
+\[
+  f_{jk}=\frac{1}{8N_j}\sum_{d=1}^{8} N_{jkd},
+  \qquad \sum_{k=1}^{5} f_{jk}=1.
+\]
+The eight reproducible, gene-specific draws reduce sampling noise. They still represent one liver. Among 40,303 eligible biopsy nuclei, the weak-dual category accounted for an average of 3,790.6 nuclei (9.41\%). The earlier four-class display had left this group unaccounted for.
 
-\subsection{Tissue acquisition confounds the endpoint comparisons}
+\newpage
+\section{The biopsy series}
+A progressive blurring of both identities could drive down the PC-like and PP-like fractions together. It could instead increase dual detection, or leave more nuclei below both thresholds. I looked for each pattern across fibrosis stages. F0 has only two donors, so F1 serves as the reference for the stage contrasts.
+\plotfig{.98}{anchors}{Each point represents one biopsy donor and each bar is the stage median. The first five panels report percentages of eligible hepatocyte nuclei. The last compares the PP-like and PC-like counts within each donor. Vertical scales differ.}
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+& Donors & PC-like & PP-like & Strict dual & Weak dual & Null & PP\,:\,PC\\
+\midrule
+F0 & 2 & 33.86 & 19.33 & 0.20 & 10.51 & 36.10 & 0.64\\
+F1 & 8 & 18.24 & 19.58 & 0.18 & 6.87 & 44.44 & 1.09\\
+F2 & 12 & 23.70 & 22.27 & 0.36 & 10.00 & 35.70 & 1.05\\
+F3 & 12 & 19.20 & 23.89 & 0.31 & 7.61 & 39.51 & 1.11\\
+F4 & 4 & 23.15 & 23.12 & 0.34 & 8.99 & 40.17 & 0.99\\
+\bottomrule
+\end{tabular*}
+\tabend
+{\small\color{subtle}Stage medians for Figure~\ref{fig:anchors}. Percentages sum to 100 within a donor. Medians taken separately across donors need not add to 100.\par}
 
-The acquisition groups support different comparisons. The 38 F0--F4 disease-series donors are needle biopsies; four healthy organ-tissue donors and five end-stage explants form separate endpoint groups. Comparing healthy organ tissue, disease-series biopsies and end-stage explants therefore changes both clinical/source group and acquisition method. These endpoint contrasts cannot isolate a disease effect. The biopsy-only comparison spans fibrosis stages within one acquisition method, including four F4 biopsies distinct from the explants. Sequencing run is also associated with source (saved Cramer's $V=0.84$), so acquisition matching does not establish absence of batch confounding. Saved lobe-detection summaries are a supporting descriptive check, not an equivalence test or proof that sampling has no effect.
+The median PC-like fraction rises from F1 to F2, dips in F3 and rises again in F4. Strict dual detection stays rare even at F4. The weak-dual fraction is much larger, but its median peaks among F0 and F2 biopsies. No single progression accounts for these patterns.
 
-\subsection{The endpoint groups carry a cross-lineage stress signature}
+Variation within a stage is considerable. In particular, a few donors have much higher PC-like fractions than the stage median. To ask how large a difference this series could have missed, I next compare donor means and estimate their uncertainty.
 
-The endpoints are not just acquired differently; they carry a measurable stress signature. Depth-matched stress-module UMIs per nucleus (mean across donors) are \textbf{0.074 in needle biopsies, 0.282 in healthy organ cubes ($\sim$3.8$\times$), and 1.675 in end-stage explants ($\sim$22.6$\times$ the biopsy level)}; the ambient-robust $\ge$2-UMI detection rate follows the same ladder (0.053 / 0.247 / 0.770). The explant-vs-biopsy fold is similar in hepatocytes (immediate-early genes $\sim$18.5$\times$) and in \textbf{endothelial cells ($\sim$18.2$\times$)}, a lineage without a hepatocyte zonation program. Heat-shock chaperones rise $\sim$66$\times$ in hepatocytes, while the HIF/hypoxia contrast is only $\sim$1.7--2.6$\times$. This cross-lineage pattern is compatible with acute acquisition or handling effects and supports treating tissue source as a serious alternative explanation; it does not identify procurement as the sole cause.
+\newpage
+\section{How much loss could the data conceal?}
+Let \(p_i\) denote a donor's PC-like fraction, expressed in percentage points. I gave each donor equal weight. For a later stage \(s\), the estimated change from F1 and its standard error are
+\[
+  \widehat{\Delta}_s=\bar p_s-\bar p_1,
+  \qquad
+  \mathrm{SE}(\widehat{\Delta}_s)=
+     \sqrt{\frac{v_s}{n_s}+\frac{v_1}{n_1}},
+\]
+where \(v_j\) is the sample variance among the \(n_j\) donors at stage \(j\). The Welch interval allows those variances to differ. Mean PC-like fractions were 25.09\% at F1, 20.04\% at F3 and 28.54\% at F4. These are means of the same points whose medians appear in Figure~\ref{fig:anchors}.
+\plotfig{.93}{intervals}{Differences in mean PC-like fraction with 90\% Welch confidence intervals. Each band marks a fixed equivalence margin around zero, either five or ten percentage points.}
+To establish equivalence at a given margin, the entire interval must fall inside the corresponding band. For F4 minus F1, the interval includes both a 13-point decline and a 20-point increase. Even the better sampled F3 comparison extends beyond the ten-point margin. Neither comparison establishes equivalence.
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_stress}\caption{Stress-module signal by tissue source and across lineages. Depth-matched immediate-early and heat-shock UMIs per nucleus are low across needle biopsies and rise in the organ-tissue endpoints. The similar explant-vs-biopsy fold in hepatocytes and endothelial cells supports an organ-wide acquisition or handling contribution, without identifying its sole cause.}\label{fig:stress}\end{figure}
+\subhead{Looking beyond the thresholds}
+I also measured how each nucleus divided its detected zonal transcripts between broader PC and PP gene panels. A shift towards 0.5 would mean more nuclei expressing the two panels in similar proportions. A value near zero instead means almost all the detected zonal transcripts belong to the PP panel.
+\plotfig{.99}{balance}{Fraction of nuclei per bin of \(C_{\PC}/(C_{\PC}+C_{\PP})\), where \(C\) is the eight-draw average UMI count for a panel. I retained nuclei with at least three zonal UMIs and sampled up to 300 per donor. From left to right the panels contain 2,235, 3,269, 3,274, 1,200 and 1,500 nuclei. The dashed outline repeats the F1 distribution.}
+The distributions span a broad range at every biopsy stage. The peak at the PP end of the explant distribution looks very different. Pooling nuclei can conceal whether that peak occurs in every organ or is driven by particular donors.
 
-\subsection{Matched-biopsy measurements show no clear progressive de-zonation signal}
+\newpage
+\section{Five explants, five different profiles}
+End-stage samples are often read as the far end of a fibrosis trajectory. I kept their donor identities separate and applied the same marker rules used for biopsies. The result helps explain the sharp peak at the left of the explant histogram in Figure~\ref{fig:balance}.
+\plotfig{.98}{explants}{The five classes partition each donor's eligible nuclei. Segments of at least 15\% are labelled. At right, the PP-like count divided by the PC-like count provides a simple measure of the direction of imbalance.}
+In CL16, 65.7\% of eligible nuclei were PP-like and only 3.3\% PC-like, a ratio of nearly twenty to one. The balance in CL104 went the other way. Half the nuclei (50.2\%) were PC-like and the PP-to-PC ratio was 0.14. CL103 and CL17 leaned towards PP detection.
 
-On the acquisition-matched biopsy axis, the selected zonation measurements are flat or non-monotone. Across F0 through F4, median pericentral-anchor fractions are 33.86, 18.24, 23.70, 19.20 and 23.15\%; periportal-anchor fractions are 19.33, 19.58, 22.27, 23.89 and 23.12\%; and null fractions are 36.10, 44.44, 35.70, 39.51 and 40.17\% (F0 rests on n$=$2 and is descriptive). Strict dual co-expression is rare at 0.18--0.36\%, while 6.87--10.51\% of nuclei fall into the explicitly reported weak-dual remainder created by the mixed thresholds. A broad PC$\leftrightarrow$PP gradient is present at every biopsy stage, including cirrhotic F4. In short, these measurements show \textbf{no clear progressive transcriptional de-zonation signal} on the matched axis; this is not a positive demonstration that zonation is preserved.
+CL18 poses a different problem. Strict dual expression reached about 22\%, with a further 33.9\% weak dual. An analysis confined to the ratio of the two single-zone classes would discard more than half this donor's nuclei on those grounds alone.
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_result3}\caption{Matched-biopsy anchor classification (3-panel). Pericentral-anchor, periportal-anchor and strict ($\ge$2-UMI) dual co-expression fractions across needle-biopsy fibrosis F1--F4 (points = donors; bars = stage mean with SEM, not a confidence interval; F0 n$=$2 omitted from this display). The pericentral and periportal fractions are flat/non-monotone; the dual fraction is near-zero ($\sim$0.4\%, vs $\sim$2.9\% in explants) and shows no trend. Null and PP:PC are in Figure~\ref{fig:secondary}.}\label{fig:result3}\end{figure}
+\subhead{Could a difference in sampled lobe explain the contrast?}
+The biopsies came from the right lobe. Explants included tissue from several lobes, so I checked the saved lobe-specific marker summaries for a consistent shift in detection.
+\tabstart
+\begin{tabular*}{.9\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Marker detected & Right & Caudate & Left\\
+\midrule
+\gene{GLUL} & 35.0\% & 34.3\% & 29.7\%\\
+\gene{CPS1} & 82.6\% & 87.4\% & 87.9\%\\
+\gene{ALDOB} & 82.1\% & 83.7\% & 83.8\%\\
+\bottomrule
+\end{tabular*}
+\tabend
+These percentages count detection of individual genes, a less restrictive criterion than the joint rules in Section~2. They offer little evidence for a uniform shift large enough to explain the donor profiles. They also leave room for local sampling differences within a lobe. The comparison is exploratory and cannot establish lobe equivalence.
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_secondary}\caption{Secondary endpoints (2-panel). Null (double-negative) fraction and the periportal:pericentral anchor ratio across biopsy F1--F4 (points = donors; bars = stage mean with SEM, not a confidence interval). Both measurements are descriptive and non-monotone; absence of a rise does not establish unchanged cell programs.}\label{fig:secondary}\end{figure}
+The distinction matters for interpretation. A pooled shift towards the periportal end can coexist with an explant rich in pericentral markers and another rich in dual detection. The data do not identify a single transcriptional endpoint shared across all five organs.
 
-\begin{figure}[H]\centering\includegraphics[width=0.7\linewidth]{fig_gradient}\caption{Per-cell zonal balance by stage (thinned to an expected 1{,}500 UMIs, $\le$300 nuclei/donor). The x-axis is each nucleus's pericentral share PC/(PC$+$PP): 0 $=$ periportal, 1 $=$ pericentral. The dashed outline repeats the F1 distribution as a descriptive reference. Biopsy-stage distributions remain broad with non-monotone shifts; the explant distribution is distinct but is confounded with tissue source.}\label{fig:gradient}\end{figure}
+\newpage
+\section{A genome-wide view of the biopsies}
+Marker counts are a narrow test. A nucleus can remain PC-like while changing the abundance of many other transcripts. I returned to the original counts and asked which genes differed between biopsies at F4 and F1.
 
-\subsection{Current measurements and limited precision}
+\subhead{One expression profile per donor}
+Nuclei from one liver share a biological and technical history. Treating them as independent observations would overstate precision [2]. For each donor I summed the raw RNA counts across hepatocyte-labelled nuclei to form one pseudobulk profile. All 38 biopsy donors met the minimum of 50 nuclei. This analysis uses the full counts without thinning.
 
-The current headline metrics average eight deterministic thinning draws. Earlier marker, threshold and grid checks are supporting exploratory results outside the current rerun. The donor-level F1-to-F4 pericentral-fraction difference is \textbf{$+$0.0345 ($+$3.45 percentage points), 90\% CI $-$0.1363 to $+$0.2054}; for F1-to-F3 it is $-0.0505$, 90\% CI $-0.1334$ to $+0.0324$. The full intervals do not lie inside either the fixed $\pm5$- or $\pm10$-point margins, so \textbf{equivalence is not established}. The result is therefore descriptive and precision-bounded: no clear progressive shift is observed, but modest and larger shifts remain compatible with the donor-level uncertainty. The claim applies to transcriptional measurements, not lobule-scale spatial architecture, which snRNA cannot see.
+I filtered low-expression genes with edgeR's \texttt{filterByExpr}, applied trimmed mean of M-values (TMM) normalisation and fitted a robust negative-binomial quasi-likelihood model with fibrosis stage as a categorical predictor [3,4]. The common biological coefficient of variation was 0.405. The F4 versus F1 contrast tests the difference between those stages without imposing a linear trend through the intermediate ones.
+\plotfig{.93}{volcano}{Estimated expression change at F4 relative to F1 across 21,022 genes. The horizontal line marks a Benjamini--Hochberg false discovery rate (FDR) of 5\%. Positive values on the horizontal axis indicate higher expression at F4.}
+Of the 21,022 tested genes, 64 passed the FDR threshold in this contrast. An omnibus test for any difference across stages identified 91. The regional markers \gene{GLUL}, \gene{CYP3A4} and \gene{ASS1} had adjusted \(p\)-values of 0.803, 0.851 and 0.962, respectively. Smaller shifts shared across a pathway could escape this test.
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_tost}\caption{Precision and fixed-margin equivalence checks for the donor-level pericentral-anchor fraction. The 90\% confidence intervals for F1-to-F4 and F1-to-F3 cross the fixed $\pm5$- and $\pm10$-point margins; neither equivalence claim is established.}\label{fig:tost}\end{figure}
+For example, the \(\log_2\) fold change for \gene{GLUL} was \(-0.33\) and for \gene{CYP3A4} it was \(-0.31\). Both estimates point down, but the donor variation makes either gene on its own a poor basis for inferring a loss of regional identity.
 
-\subsection{End-stage explants are heterogeneous, not one program}
+Several genes associated with bile duct cells stood out among the increases. Before interpreting the pattern as a change of hepatocyte identity, I asked where those transcripts were most abundant.
 
-The five acquisition-confounded explants remain useful as a descriptive donor-heterogeneity check. The five explants go in opposite directions rather than sharing one end-stage phenotype: \textbf{CL104} retains its pericentral pole (PC-anchor 50.2\%, PP:PC 0.14); \textbf{CL16} nearly collapses to periportal (PC 3.3\%, PP:PC 19.9); \textbf{CL18} floods into co-expression (dual 22.0\%); CL103 and CL17 are periportal-leaning. Across the five, the pericentral-anchor fraction spans 3--50\% and PP:PC spans 0.13--20. A pooled marker correlation obscures this donor heterogeneity. The descriptive pattern does not identify its biological or technical cause.
+\newpage
+\section{Where does the biliary signal come from?}
+A gene abundant in bile duct cells can rise in a hepatocyte-labelled sample for several reasons. Hepatocytes may express more of it. A droplet may also capture material from another cell or RNA released into the suspension. All three mechanisms can raise the same donor total.
+\plotfig{.91}{enrichment}{Relative abundance of six genes in cholangiocytes compared with hepatocytes. This comparison between cell types is distinct from the stage contrast within hepatocyte-labelled samples below.}
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_explant}\caption{End-stage explant heterogeneity. Per-explant anchor profiles: the five organs span high PC-like detection (CL104), PP-like predominance (CL16) and higher strict dual detection (CL18). All five categories, including weak dual, sum to 100\% within each donor. The display is descriptive.}\label{fig:explant}\end{figure}
+Cholangiocytes accounted for about 8\% of nuclei at F4. All six genes were much more abundant in cholangiocytes, but only about 0.4\% of hepatocyte-labelled nuclei robustly co-expressed two or more biliary markers. The combination is compatible with a contribution from mixed material, while leaving a rare intrinsic response unresolved.
 
-\subsection{Genome-wide per-gene DGE finds a biliary signal, not zonation loss}
+\subhead{Sensitivity to ambient RNA correction}
+I compared the F4 versus F1 estimates with the saved DecontX analysis [5], which models contamination by RNA from other populations. The final column reports the adjusted \(p\)-value after correction. The fold changes refer to the original counts.
+\tabstart
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Gene & \(\log_2\) fold change & Original FDR & DecontX FDR\\
+\midrule
+\gene{GRHL2}  & \(+3.06\) & 0.00045 & Outside test set\\
+\gene{EPCAM}  & \(+2.28\) & 0.00202 & 0.01024\\
+\gene{B3GNT3} & \(+2.92\) & 0.00111 & 0.00394\\
+\gene{SOX9}   & \(+2.38\) & 0.04360 & 0.11814\\
+\gene{SPINT2} & \(+2.71\) & 0.00346 & 0.00533\\
+\gene{SOX4}   & \(+2.49\) & 0.04727 & 0.13143\\
+\midrule
+\gene{CXCL10} & \(+5.41\) & 0.00112 & 0.00199\\
+\bottomrule
+\end{tabular*}
+\tabend
+Three biliary genes remained below 0.05. \gene{SOX9} and \gene{SOX4} crossed the threshold. Genome-wide, the number of discoveries fell from 64 to 34, but the number of genes tested also fell from 21,022 to 19,418. Subtracting the two discovery counts cannot tell us how many were contaminants.
 
-A genome-wide donor-level pseudobulk DGE scan plays two roles. As an \textbf{independent count-based check} on the zonation result, the tested zonation markers are not individually significant at the expression level --- GLUL F4-vs-F1 FDR \textbf{0.80} (i.e.\ far above the 0.05 significance threshold, so no detectable change in the canonical pericentral identity gene), CYP3A4 0.85, ASS1 0.96, with all detox/periportal markers FDR $>$ 0.79 --- agreeing with the anchor classification (this is a corroborating sanity check, \emph{not} the primary proof). As a \textbf{discovery scan}, of the 21{,}022 tested genes only \textbf{64 reach FDR$<$0.05 at F4-vs-F1} (omnibus across stages: 91), and they form a coherent \textbf{biliary/ductular marker set}: EPCAM (logFC $+$2.3, FDR 0.002), GRHL2 ($+$3.1, FDR 0.0004), SPINT2 ($+$2.7, FDR 0.003), SOX4 ($+$2.5, FDR 0.047), SOX9 ($+$2.4, FDR 0.044), B3GNT3 ($+$2.9, FDR 0.001), plus CXCL10 ($+$5.4, FDR 0.001). The honest claim is bounded: \textbf{the selected F4-vs-F1 screen detects 64 genes, including a biliary/ductular signal} --- but a per-gene scan can miss a weak \emph{coordinated} program. Gene-set and per-cell tests in Sec.\ 3.7 support one such biopsy-internal trend. Earlier within-class Plan B results are exploratory and outside the current verified route; mixed-threshold class semantics prevent treating them as confirmatory evidence.
+The inflammatory gene \gene{CXCL10} behaved differently. It remained elevated after correction and its expression showed little correlation with the fraction of cholangiocytes (\(r=-0.09\)). A separate check for droplets containing two nuclei found elevated total counts among suspected mixtures, but could not distinguish co-capture from a rare cell expressing both programmes.
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_volcano}\caption{Genome-wide pseudobulk DGE (F4-vs-F1) volcano. Selected zonation markers are not significant (GLUL FDR 0.80). Significant hits include biliary/ductular markers (EPCAM, GRHL2, SPINT2, SOX4, SOX9, B3GNT3) plus CXCL10.}\label{fig:volcano}\end{figure}
+\newpage
+\section{A coordinated change in detoxification genes}
+If many genes in a pathway change modestly in the same direction, few may survive a correction across 21,022 tests. I therefore tested ten gene sets, including regional marker panels, metabolic pathways and controls. Here the question changes from a contrast between F4 and F1 to a trend across all 38 biopsies. I treated stage as a numerical predictor from F0 to F4. For each gene \(g\) and donor \(j\), I fitted
+\[
+   y_{gj}=\alpha_g+\beta_g F_j+\varepsilon_{gj},
+   \qquad F_j\in\{0,1,2,3,4\}.
+\]
+Here \(y_{gj}\) is log expression and \(\beta_g\) is the fitted change per stage. A single slope summarises a trend across different donors. It cannot tell us how fast an individual liver changed.
 
-\subsection{Exploratory CYP-program association}\label{sec:dimming}
+\subhead{Two different null hypotheses}
+\textbf{CAMERA} [11] asks whether genes in a set show a stronger trend than genes outside it. A set can rank low because its own expression falls or because other genes rise. I used log-transformed counts per million, \(\log_2(\mathrm{CPM}+1)\), and the statistic-based test with within-set correlation fixed at 0.01.
 
-The per-gene scan above is blind to a program spread thinly across many genes. To probe for one we ran two complementary, \textbf{fixed} gene-set analyses on the same donor-level pseudobulk, plus a depth-matched per-cell measure that reduces, but cannot eliminate, compositional sensitivity. The ten sets are defined in the analysis scripts from CYP/detox biology and Paper 2's own landmark genes (pericentral identity, periportal identity, phase-I CYP detox, phase-II conjugation, urea cycle, bile-acid/lipid, cholangiocyte/ductular) with three biological controls (interferon, EMT/fibrogenesis, ER-stress).
+\textbf{mROAST} [12] asks whether there is a trend within the set itself. It uses rotations of the model residuals to construct a null distribution while retaining dependence between genes. I used TMM-normalised log-CPM, the mean statistic and 9,999 rotations with seed zero.
 
-\paragraph{Gene-set tests.} Using \texttt{limma::camera} (competitive: is the set more shifted than the rest of the transcriptome?) and \texttt{mroast} (self-contained: does the set move against zero?), with saved GSEA pre-rank as a complementary exploratory read, the CYP direction agrees. CAMERA uses a preset inter-gene correlation of 0.01 (not an estimated set-specific value), with parametric statistics (\texttt{use.ranks=FALSE}); mROAST uses 9,999 rotations, seed 0, the mean statistic, and TMM log-CPM. Benjamini--Hochberg adjustment is applied within each ten-set test family. The continuous model is $\sim1+F$ on all 38 F0--F4 biopsy donors. Plan A separately uses a categorical F0--F4 design and at least 50 hepatocyte nuclei per donor; all 38 donors qualify. The \textbf{pericentral detox programs go down} with fibrosis: phase-I CYP detox (camera FDR $2\times10^{-6}$, GSEA NES $-2.04$), the pericentral landmark set (Paper 2 landmarks; FDR $1.5\times10^{-4}$, NES $-1.88$), and phase-II conjugation (FDR $7\times10^{-3}$). The biological control sets give plausible directions --- EMT/fibrogenesis up (FDR $9\times10^{-6}$), interferon/inflammation up (FDR $1.5\times10^{-3}$), ER-stress flat (FDR 0.72, not significant) --- which provides context but does not rule out artifacts or confounding. The biliary/ductular set rises ($1.9\times10^{-5}$), the periportal-anchor set rises mildly, and urea-cycle and bile-acid/lipid do not move. The simultaneous pericentral-down / periportal-up pattern is the see-saw a \emph{competitive} test on relative (CPM) data would show if rising biliary/stromal genes simply ate the library budget; we therefore controlled for it adversarially.
+\subhead{The same direction can carry different evidence}
+{\renewcommand{\arraystretch}{1.25}
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Gene set & Tested genes & Trend & CAMERA FDR & mROAST FDR\\
+\midrule
+\textbf{Xenobiotic CYP} & 13 & Down & \(2.32\times10^{-6}\) & \textbf{0.0152}\\
+EMT control & 15 & Up & \(9.15\times10^{-6}\) & \textbf{0.0152}\\
+Biliary and ductular & 10 & Up & \(1.88\times10^{-5}\) & \textbf{0.0152}\\
+Pericentral markers & 20 & Down & 0.000146 & 0.0806\\
+Interferon control & 20 & Up & 0.00147 & 0.2198\\
+Phase II detoxification & 16 & Down & 0.00701 & 0.2198\\
+Periportal markers & 20 & Up & 0.0146 & 0.2198\\
+Urea cycle & 9 & Down & 0.1233 & 0.2286\\
+Bile acid and lipid & 20 & Down & 0.7166 & 0.7794\\
+ER stress control & 20 & Up & 0.7166 & 0.9320\\
+\bottomrule
+\end{tabular*}
+\tabend}
+{\small\color{subtle}Benjamini--Hochberg adjustment within each family of ten tests. Bold values mark sets below 0.05 in both analyses. EMT denotes epithelial--mesenchymal transition and ER denotes endoplasmic reticulum.\par}
 
-\paragraph{Adversarial verification.} Four checks examine normalization sensitivity without proving composition immunity. (i) Re-running camera on \textbf{TMM}-normalized counts leaves the detox FDRs essentially unchanged (CYP $2.3\times10^{-6}\to3.5\times10^{-6}$). (ii) The \textbf{self-contained} \texttt{mroast} test still clears the CYP detox core (Down FDR 0.015); the broader pericentral set is only borderline (0.08), so the strictly self-contained evidence is carried by the CYP core. (iii) Dropping the 65 up-going genes and renormalizing leaves detox Down with unchanged FDRs. (iv) A separately computed five-gene measure (CYP2E1, CYP1A2, ADH4, AKR1D1, SLCO1B3), overlapping the 13-gene CYP set in only two genes --- detox transcripts per pericentral nucleus after binomial thinning to an expected 1{,}500 UMIs --- gives F0--F4 means of 12.48/11.86/10.21/10.04/9.02 transcripts per nucleus when averaged over eight deterministic draws, with donor-level Spearman $\rho=-0.461$ ($p=0.0041$). Of 38 biopsy donors, 37 have at least one draw containing 20 PC-like nuclei; donor burdens average only usable draws. We lead with this fibrosis-wide trend rather than the F1-vs-F4 endpoint, because F4 has only four biopsy donors.
+The cytochrome P450 set involved in processing foreign compounds was the only downward set below 0.05 in both tests. The broader PC panel and phase II detoxification genes ranked low relative to the rest of the transcriptome, with weaker evidence in the self-contained test.
 
-\paragraph{Cohort and run sensitivity.} The focused current checks preserve the original expression universe and ten-set family. CAMERA remains Down in all 38 donor omissions (FDR $5.82\times10^{-7}$ to $1.61\times10^{-4}$), but mROAST rises to FDR 0.120 when F0 is excluded and 0.0615 when F4 donor 12 is omitted (other F4 omissions: 0.0148--0.0258). Thus self-contained support depends on cohort specification; the CYP result is \textbf{exploratory}. The run-adjusted continuous design is estimable (rank 10/10, 28 residual degrees of freedom); CAMERA FDR is $2.34\times10^{-5}$ and mROAST FDR 0.0468. Estimability does not establish absence of residual confounding. The related five-gene measure remains negative without F0 ($\rho=-0.445$, $p=0.0074$), and across all 37 usable-donor omissions ($\rho=-0.503$ to $-0.415$, $p=0.0018$--0.0118). These sensitivity p-values are descriptive across scenarios. The two measurements share donors and only two genes, so they are complementary checks rather than independent replication.
+A separate, exploratory pre-ranked enrichment analysis [13] also placed CYP and pericentral genes towards the lower end of the ranking (normalised enrichment scores \(-2.04\) and \(-1.88\)). These analyses share donors. Agreement across methods leaves open how much the result depends on the particular livers sampled.
 
-\paragraph{Interpretation boundary.} The full-cohort association is a \textbf{relative decline in the CYP xenobiotic program}: this is the only downward detox-related set that clears the self-contained \texttt{mroast} test on its own (FDR 0.015), and it is accompanied by the repeat-averaged per-cell trend. The broader pericentral landmark and phase-II sets reach the competitive bar but fail the self-contained test (roast FDR 0.081 and 0.220), the named zonation markers are not individually significant, and the landmark set overlaps the detox genes. GLUL and CYP3A4 are individually nonsignificant in Plan A (per-gene F4-vs-F1 FDR 0.80 and 0.85), while the selected anchor measurements show no clear progressive redistribution. Three caveats are load-bearing: the decline is \textbf{relative} within a fixed 1{,}500-UMI budget, not proven absolute molecule loss; it is a \textbf{donor-level trend}; and it could reflect a shift among pericentral subzones rather than pure within-cell downregulation. We therefore describe a dimming transcriptional program without claiming preserved cell identity or a specific cellular mechanism.
+\newpage
+\section{Which donors carry the CYP association?}
+There are only two F0 biopsies and four F4 biopsies. A donor at either end of the fibrosis scale can have considerable leverage on a fitted slope. This matters most for the self-contained result, since it bears on whether there is a trend in the set itself.
 
-\begin{figure}[H]\centering\includegraphics[width=0.95\linewidth]{fig_dimming}\caption{Exploratory relative RNA association; self-contained CYP significance depends on cohort definition. \emph{Left:} within-PC detox output, expected depth 1{,}500 UMIs and averaged over eight deterministic draws, falls from 11.86 (F1) to 9.02 (F4); donor-level Spearman $\rho=-0.461$, $p=0.0041$ (F0 faded, n$=$2). \emph{Right:} defined gene-set programs (\texttt{camera}, signed $-\log_{10}$FDR): the pericentral CYP detox set is the only downward detox-related set also clearing the self-contained test; the pericentral landmark and phase-II sets are competitive-only. GLUL/CYP3A4 are individually nonsignificant in Plan A (FDR 0.80, 0.85).}\label{fig:dimming}\end{figure}
+I repeated the CYP tests after excluding both F0 donors and after omitting each F4 donor in turn. A further model adds sequencing run to the stage predictor. Each comparison retains the original gene universe and adjusts over the same ten sets.
+\plotfig{.97}{sensitivity}{Each row is a separate analysis of the 13-gene CYP set. Filled markers fall below the 0.05 FDR threshold. Open markers exceed it. The two tests answer different questions, so their separation reflects the choice of comparison. FDRs are adjusted within each row and test. No further adjustment spans the sensitivity analyses.}
+\subhead{Sensitivity to the choice of donors}
+The competitive association was downward in every single-donor omission. Across all 38 omissions, CAMERA FDRs ranged from \(5.82\times10^{-7}\) to \(1.61\times10^{-4}\). Removing both F0 donors together also left the competitive result below 0.05.
 
-\subsection{The biliary signal has unresolved compositional and intrinsic explanations}
+The self-contained FDR rose from 0.0152 to 0.120 without F0. Omitting F4 donor 12 raised it to 0.0615, whereas the other three F4 omissions gave 0.0148--0.0258. With sequencing run included, the design retained full rank (10 columns, 28 residual degrees of freedom) and the self-contained FDR was 0.0468.
 
-Several observations are compatible with a compositional contribution, but none closes the source question. (i) Every headline biliary gene is \textbf{5--78$\times$ more abundant in cholangiocytes than in hepatocytes}. (ii) The cholangiocyte fraction rises to \textbf{$\sim$8\% at F4}, so ductular reaction increases the opportunity for ambient or co-capture effects. (iii) Only \textbf{$\sim$0.4\%} of hepatocyte-labelled nuclei robustly co-express $\ge$2 biliary markers, arguing against a widespread state while leaving a rare subpopulation unresolved. (iv) In the saved decontX sensitivity output, the hit count falls from 64 to 34 and \textbf{SOX4 (FDR 0.131) and SOX9 (FDR 0.118)} no longer meet the significance threshold, while \textbf{EPCAM, B3GNT3, SPINT2 and CXCL10 survive}. That optional heavy analysis was not rerun in the bounded verified route, and decontX can under- or over-correct; this result is therefore a sensitivity check, not a source label. A crude doublet probe rises with fibrosis and has the inflated-total-count pattern expected from co-capture, but it cannot separate doublets from rare biphenotypic or transdifferentiating cells. \textbf{CXCL10 is considered separately}: its hepatocyte expression does not track the cholangiocyte fraction (correlation $-0.09$), making it a candidate inflammatory signal. The bounded conclusion is that ambient RNA, co-capture and a smaller intrinsic component all remain plausible; this cohort does not quantify their relative contributions.
+\subhead{Could other rising transcripts depress the relative counts?}
+TMM normalisation changed the competitive CYP FDR from \(2.32\times10^{-6}\) to \(3.53\times10^{-6}\). After excluding 65 genes with upward trends and renormalising, it was \(8.78\times10^{-7}\) with CPM and \(2.67\times10^{-6}\) with TMM. These checks address specific composition effects. Neither normalisation gives an absolute transcript count per cell.
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_compositional}\caption{Source-attribution probes for the biliary signal. Left: headline biliary genes are 5--78$\times$ cholangiocyte-dominant across lineages. Middle: the saved decontX sensitivity output reduces hits from 64 to 34. Right: the cholangiocyte fraction rises into F4. The combined evidence is compatible with a compositional contribution but does not distinguish ambient RNA, co-capture and a rare intrinsic state.}\label{fig:compositional}\end{figure}
+\newpage
+\section{Within the pericentral population}
+A decline in average detoxification RNA across a liver could reflect fewer pericentral nuclei, less detoxification RNA in the pericentral population, or both. To separate these possibilities I restricted the calculation to nuclei classified as PC-like in each thinning draw.
 
-\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{fig_lobe}\caption{Lobe comparison (exploratory supporting result). Within explants, saved zonation-marker detection summaries are similar across right/caudate/left lobes (e.g.\ GLUL 0.350/0.343/0.297), which does not establish lobe equivalence or exclude a sampling contribution.}\label{fig:lobe}\end{figure}
+\subhead{Separating selection from measurement}
+I used five genes for this measurement, \gene{CYP2E1}, \gene{CYP1A2}, \gene{ADH4}, \gene{AKR1D1} and \gene{SLCO1B3}. None determines the PC-like classification. Only the first two overlap the 13-gene CYP set. Let \(G\) denote these five genes and \(S_{jd}\) the PC-like nuclei from donor \(j\) in draw \(d\). The donor's measure averages over the draws \(D_j\) with at least 20 such nuclei.
+\[
+  B_j = \frac{1}{|D_j|}\sum_{d\in D_j}
+           \frac{1}{|S_{jd}|}\sum_{i\in S_{jd}} \sum_{g\in G} X'_{ig,d}.
+\]
+Of 38 biopsy donors, 36 qualified in all eight draws and one in seven. One F3 donor never reached the threshold. Each of the remaining 37 donors contributes a single value.
+\plotfig{.97}{burden}{Five-gene UMI count per PC-like nucleus at a common expected depth. Points show donors, horizontal bars and numbers show stage means. The two F0 donors appear in a lighter shade.}
 
-The repository overview links the cohort boundary, RNA inputs, donor-level measurements and supported claims. Presentation editions are historical and are not current evidence artifacts.
+The donor-level Spearman correlation with fibrosis stage was \(\rho=-0.461\) (\(p=0.0041\)). Without F0 it was \(-0.445\) (\(p=0.0074\)). Omitting one eligible donor at a time gave correlations from \(-0.503\) to \(-0.415\), with \(p\)-values from 0.0018 to 0.0118.
 
-\FloatBarrier
-\section{Discussion}
+\subhead{The size of the difference}
+The F4 average was 2.846 UMIs lower than at F1 (95\% interval for F4 minus F1, \(-4.383\) to \(-1.309\), \(p=0.0022\)). The interval uses the variation between donor means in a Welch comparison. With only four F4 donors, the full stage trend carries more information.
 
-\subsection{Summary}
+A nucleus that contributes fewer transcripts to these five genes may be expressing more of something else within the same 1,500-UMI budget. Even within the PC-like group, a shift in the mixture of finer subzones could change this average.
 
-Four results, at decreasing confidence levels. \textbf{Main result:} across acquisition-matched needle-biopsy MASLD, selected zonation measurements show \textbf{no clear progressive transcriptional de-zonation signal}; however, the 90\% confidence intervals do not fit inside the fixed $\pm5$- or $\pm10$-point margins, so equivalence is not established. The strong endpoint pattern is confounded with tissue acquisition, and the cross-lineage stress signal is compatible with an acquisition or handling contribution. \textbf{Biopsy-internal association:} the pericentral \emph{detox} program declines in relative abundance across fibrosis. In the full cohort, the CYP xenobiotic core is significant in both a competitive (camera FDR $2\times10^{-6}$) and a self-contained (roast FDR 0.015) gene-set test, and the eight-draw per-cell measure declines from 11.86 to 9.02 transcripts per nucleus from F1 to F4 (Spearman $\rho=-0.461$, $p=0.0041$). That self-contained result weakens without F0 (FDR 0.120) or one F4 donor (0.0615), qualifying this as exploratory. The broader landmark and phase-II sets are competitive-significant but not self-contained, and the named zonation markers are not individually significant. This result does not prove absolute molecule loss or distinguish within-cell regulation from a shift among pericentral subzones. \textbf{Secondary result:} the per-gene screen includes a biliary/ductular marker rise (64 hits) inside hepatocyte-labeled pseudobulk; tested zonation markers are not individually significant (GLUL FDR 0.80). \textbf{Interpretive lead:} the source of that biliary rise remains unresolved; ambient RNA, mixed/doublet nuclei and a small intrinsic contribution remain plausible.
+\newpage
+\section{What the measurements resolve}
+The original question combines three claims. Regional expression patterns could blur with fibrosis. Some specialised functions could weaken earlier than others. The same hepatocytes that lose their regional identity could acquire a biliary one. I could test the first claim directly at the level of RNA. The second and third require additional distinctions.
 
-\subsection{Meaning for liver biology}
+\subhead{Regional identity}
+In the acquisition-matched series, neither the frequencies of the five marker classes nor the distribution of PC--PP balance shows a clear progressive loss. The confidence intervals still admit substantial differences between stages. Moreover, removing a nucleus from tissue removes its spatial coordinates. A gradient of expression can survive in these data even if the arrangement of cells within the lobule has changed.
 
-At the level snRNA can measure, the biopsy donors retain a broad pericentral$\leftrightarrow$periportal gradient and the selected redistribution measurements do not change progressively across fibrosis. The confidence intervals remain wide enough that modest and larger shifts cannot be ruled out. Within nuclei meeting the pericentral gate, the detox program declines in relative abundance as fibrosis advances. These observations separate two measurements --- balance and program magnitude --- without proving that the same biological cells retain identity over time. The strong endpoint signal remains an end-stage/explant phenomenon confounded with tissue source, and the biliary burden may reflect ductular reaction, ambient RNA, mixed nuclei, or a smaller intrinsic component that this cohort cannot quantify.
+Gribben et al.\ [1] also examined \gene{GLUL} and \gene{ASS1} by immunofluorescence, three-dimensional tissue architecture by FLASH imaging, and PI3K--AKT--mTOR signalling in organoids. Those experiments address questions beyond this reanalysis of the RNA measurements.
 
-\subsection{Relation to the original paper}
+\subhead{Specialised expression}
+The most consistent downward association involves relative detoxification RNA. The five-gene measure falls even within the PC-like class. That finding is hard to explain solely by changing the fraction assigned to this class. However, the classes are coarse and the sequencing budget is relative. Which pericentral subzones contribute, and how much other RNA they express, both matter.
 
-This is a correction of one evidence leg, not an overturning. We re-examine only the \textbf{single-nucleus transcriptional} de-zonation statistic --- a relative marker correlation pooled across a sampling discontinuity --- and find that, on acquisition-matched biopsy tissue and raw counts, it does not support \emph{progressive, disease-driven} de-zonation. We explicitly do \textbf{not} touch the paper's immunofluorescence (GLUL/ASS1 co-localization), its whole-organ FLASH 3D imaging of end-stage architecture, or its organoid / PI3K-AKT-mTOR plasticity evidence; those measure different molecules and timescales than the acute RNA signal we analyse, and cirrhosis genuinely remodels the lobule. We also agree with the paper that the strong signal is an end-stage phenomenon --- which is precisely the tissue we set aside as confounded. The disagreement is narrow: the matched-biopsy snRNA data do not show a clear progressive de-zonation signal, and the cellular source of the modest biliary rise remains unresolved.
+The five-gene measure and the CYP test use overlapping samples. The CYP result also weakens under specific exclusions. This makes the association exploratory. Establishing its timing, or a corresponding change in enzyme activity, would require independent biopsy data and spatial or functional measurements.
 
-\subsection{Limitations}
+\subhead{A change of cell identity}
+The biliary signal is visible in hepatocyte-labelled pseudobulk samples. That pool can mix contributions from many nuclei. It cannot show whether the nuclei responsible for the increase are the ones that have lost regional markers. Leaving out each F4 biopsy in turn in the per-gene analysis and modelling contamination quantitatively would help assess the alternatives.
 
-The matched axis is small at its extremes (F0 n$=$2, F4 biopsy n$=$4); neither the $\pm5$- nor $\pm10$-point equivalence margin is established. snRNA measures per-cell transcriptional balance, \textbf{not lobule geometry}; needle cores miss septa and perivenular zones, so our claim is limited to the absence of a clear progressive transcriptional de-zonation \emph{signal}, not spatial or architectural preservation. Sequencing batch is not randomized (V(run, source)$=$0.84); within the biopsy axis the biliary hits survive a run covariate and a single-run test, but the design is not clean. The saved decontX sensitivity result was not rerun in the bounded verified route and must not be extended to the CYP gene-set trend. The doublet probe is exploratory (n$=$16 suspects) and cannot separate a doublet from a rare transdifferentiating cell. The detox result is a \textbf{relative} decline within a fixed sequencing budget, a donor-level trend, and could partly reflect a shift among pericentral subzones rather than pure within-cell downregulation. This is a single cohort with no independent biopsy series and no protein or spatial validation of our own.
+\subhead{Reproducibility}
+The \href{https://github.com/roeetekoah/liver-zonation}{analysis repository} separates a reproducible set of calculations from earlier supporting results. Its main workflow covers the five marker classes, donor uncertainty, the pseudobulk screen, the two gene-set tests and the conditional five-gene measure.
 
-\subsection{Challenges and lessons learned}
+The archived workflow was run twice from processed RNA inputs, once with only the four required files and no historical SCT cache. All pre-existing output tables matched byte for byte and ten consistency checks passed. A synthetic Seurat fixture checked RNA assay selection and file handling. The large deposited object was not re-extracted in that verification.
 
-The project changed its measurement strategy after identifying a cohort-design limitation. A historical z-scored marker-correlation ruler was sensitive to sequencing depth and pooling across acquisition groups. That exploratory result motivated explicit raw-RNA extraction, documented marker gates and donor-level inference. Binomial thinning standardizes expected detection depth while retaining compositional and selection limitations; it does not ensure that remaining differences are biological. The five marker categories separate PC-like, PP-like, strict dual, weak dual and null detections under their stated rules. They describe RNA measurements rather than mechanisms of cell-state change. The new CYP sensitivity checks illustrate why a significant full-cohort test still needs qualification when its support depends on cohort specification.
+The stress and lobe summaries, earlier marker and depth checks, DecontX and pre-ranked enrichment come from saved supporting analyses outside that rerun. The \href{https://github.com/roeetekoah/liver-zonation/blob/main/EVIDENCE.md}{evidence guide} and \href{https://github.com/roeetekoah/liver-zonation/blob/main/REPRODUCING.md}{reproduction guide} document the scope of each analysis.
 
-\subsection{Reproducibility scope}
-
-The current bounded route was run twice from the available processed RNA inputs, once with only the four documented required files and no historical SCT cache. Every pre-existing output table matched byte for byte. Ten fail-closed consistency checks passed, and new donor/sensitivity tables expose eligibility and cohort dependence. A synthetic Seurat object with an SCT default tested compressed-input lookup, RNA selection and extraction/export APIs; it does not validate the biological results. The real multi-gigabyte object was not re-extracted in this release pass. Optional decontX, older stress/lobe and marker-grid summaries, and saved GSEA are supporting evidence outside the bounded rerun. See the repository reproduction guide for version records, commands, hashes and the fresh-output contract.
-
-\subsection{Future work}
-
-Independent biopsy and spatial/functional evidence would be needed to assess whether the exploratory CYP association replicates, and to distinguish changes in transcriptional regulation from changes among pericentral subzones. For the biliary signal, useful extensions include leave-one-F4-donor-out per-gene DGE and a quantitative contamination model. These are future research questions, not completed validation. The present contribution is a documented donor-level investigation with a bounded null result for named zonation measurements and a qualified positive association.
-
-\FloatBarrier
-\section{References}
-
-Primary data and method references. The current result tables and scripts supply the evidence for this reanalysis; cited methods do not validate its biological interpretation.
-
-\begin{enumerate}[leftmargin=1.6em]
-  \item Gribben C, Galanakis V, Calderwood A, et al.\ \emph{Acquisition of epithelial plasticity in human chronic liver disease.} \textbf{Nature} 630:166--173, 2024. doi:10.1038/s41586-024-07465-2. (\href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE202379}{GSE202379}; \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC11153150/}{open text and acquisition methods}.)
-  \item Squair JW, Gautier M, Kathe C, et al.\ \emph{Confronting false discoveries in single-cell differential expression.} \textbf{Nature Communications} 12:5692, 2021. --- pseudobulk vs cell-level false positives.
+\newpage
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{enumerate}[label={\textcolor{sea}{\small\bfseries[\arabic*]}},leftmargin=2.1em,itemsep=11pt,parsep=0pt]
+\item Gribben C, Galanakis V, Calderwood A, et al.\ \emph{Acquisition of epithelial plasticity in human chronic liver disease.} \textbf{Nature} 630:166--173, 2024. \href{https://doi.org/10.1038/s41586-024-07465-2}{doi:10.1038/s41586-024-07465-2}. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC11153150/}{Full text} and \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE202379}{GSE202379}.
+  \item Squair JW, Gautier M, Kathe C, et al.\ \emph{Confronting false discoveries in single-cell differential expression.} \textbf{Nature Communications} 12:5692, 2021.
   \item Robinson MD, McCarthy DJ, Smyth GK. \emph{edgeR: a Bioconductor package for differential expression analysis of digital gene expression data.} \textbf{Bioinformatics} 26(1):139--140, 2010.
   \item Robinson MD, Oshlack A. \emph{A scaling normalization method for differential expression analysis of RNA-seq data (TMM).} \textbf{Genome Biology} 11:R25, 2010.
   \item Yang S, Corbett SE, Koga Y, et al.\ \emph{Decontamination of ambient RNA in single-cell RNA-seq with DecontX} (celda). \textbf{Genome Biology} 21:57, 2020.
   \item van den Brink SC, Sage F, Vertesy A, et al.\ \emph{Single-cell sequencing reveals dissociation-induced gene expression in tissue subpopulations.} \textbf{Nature Methods} 14:935--936, 2017.
   \item O'Flanagan CH, Campbell KR, Zhang AW, et al.\ \emph{Dissociation of solid tumour tissues with cold active protease for single-cell RNA-seq minimizes conserved collagenase-associated stress responses.} \textbf{Genome Biology} 20:210, 2019.
   \item Denisenko E, Guo BB, Jones M, et al.\ \emph{Systematic assessment of tissue dissociation and storage biases in single-cell and single-nucleus RNA-seq workflows.} \textbf{Genome Biology} 21:130, 2020.
-  \item Halpern KB, Shenhav R, Matcovitch-Natan O, et al.\ \emph{Single-cell spatial reconstruction reveals global division of labour in the mammalian liver.} \textbf{Nature} 542:352--356, 2017. --- liver zonation reference.
-  \item Leek JT, Scharpf RB, Corrada Bravo H, et al.\ \emph{Tackling the widespread and critical impact of batch effects in high-throughput data.} \textbf{Nature Reviews Genetics} 11:733--739, 2010. --- batch/biology confounding.
-  \item Wu D, Smyth GK. \emph{Camera: a competitive gene set test accounting for inter-gene correlation.} \textbf{Nucleic Acids Research} 40(17):e133, 2012. --- competitive gene-set test (limma::camera); \href{https://bioconductor.org/packages/release/bioc/manuals/limma/man/limma.pdf}{limma documentation}.
-  \item Wu D, Lim E, Vaillant F, et al.\ \emph{ROAST: rotation gene set tests for complex microarray experiments.} \textbf{Bioinformatics} 26(17):2176--2182, 2010. --- self-contained gene-set test (limma::roast/mroast).
-  \item Subramanian A, Tamayo P, Mootha VK, et al.\ \emph{Gene set enrichment analysis: a knowledge-based approach for interpreting genome-wide expression profiles.} \textbf{PNAS} 102(43):15545--15550, 2005. --- GSEA (run via gseapy pre-rank). \textbf{[GSEA method; gseapy implementation]}
+  \item Halpern KB, Shenhav R, Matcovitch-Natan O, et al.\ \emph{Single-cell spatial reconstruction reveals global division of labour in the mammalian liver.} \textbf{Nature} 542:352--356, 2017.
+  \item Leek JT, Scharpf RB, Corrada Bravo H, et al.\ \emph{Tackling the widespread and critical impact of batch effects in high-throughput data.} \textbf{Nature Reviews Genetics} 11:733--739, 2010.
+  \item Wu D, Smyth GK. \emph{Camera: a competitive gene set test accounting for inter-gene correlation.} \textbf{Nucleic Acids Research} 40(17):e133, 2012.
+  \item Wu D, Lim E, Vaillant F, et al.\ \emph{ROAST: rotation gene set tests for complex microarray experiments.} \textbf{Bioinformatics} 26(17):2176--2182, 2010.
+  \item Subramanian A, Tamayo P, Mootha VK, et al.\ \emph{Gene set enrichment analysis: a knowledge-based approach for interpreting genome-wide expression profiles.} \textbf{PNAS} 102(43):15545--15550, 2005.
 \end{enumerate}
-
-\FloatBarrier
-\section{Figures and tables}
-
-\begin{table}[H]
-\centering\small
-\begin{tabular}{lll}
-\toprule
-\# & Item & Source file \\
-\midrule
-Fig~\ref{fig:stress} & Procurement stress by source $+$ cross-lineage & \texttt{fig\_stress.png} \\
-Fig~\ref{fig:result3} & Matched-biopsy anchors --- PC / PP / dual (3-panel) & \texttt{fig\_result3.png} \\
-Fig~\ref{fig:secondary} & Secondary endpoints --- null $+$ PP:PC (2-panel) & \texttt{fig\_secondary.png} \\
-Fig~\ref{fig:gradient} & Per-cell zonal balance by stage (F1 dashed reference) & \texttt{fig\_gradient.png} \\
-Fig~\ref{fig:tost} & Precision and fixed-margin equivalence checks & \texttt{fig\_tost.png} \\
-Fig~\ref{fig:explant} & End-stage explant heterogeneity & \texttt{fig\_explant.png} \\
-Fig~\ref{fig:volcano} & Genome-wide per-gene DGE volcano & \texttt{fig\_volcano.png} \\
-Fig~\ref{fig:dimming} & Pericentral-detox dimming $+$ gene-set programs & \texttt{fig\_dimming.png} \\
-Fig~\ref{fig:compositional} & Source attribution (3-panel) & \texttt{fig\_compositional.png} \\
-Fig~\ref{fig:lobe} & Saved lobe comparison & \texttt{fig\_lobe.png} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
+\vfill
+{\color{hairline}\rule{\linewidth}{.6pt}\par}
+{\small\textbf{Data and code}\quad\href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE202379}{GEO accession GSE202379}\qquad
+\href{https://github.com/roeetekoah/liver-zonation}{LiZARD repository}\qquad
+\href{https://github.com/roeetekoah/liver-zonation/tree/main/results/tables/analysis}{Analysis tables}\par}
+{\small\color{subtle}Original analysis and report \textcopyright\ 2026 Roee Tekoah, \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. Third-party materials retain their original terms.\par}
 \end{document}
